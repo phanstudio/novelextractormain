@@ -49,9 +49,14 @@ func set_immersive_mode(enabled: bool, persist: bool = true) -> void:
 func save_info() -> void:
 	save_novel_save(novel_data, save_path)
 
+func _derived_save_path(path: String, suffix: String) -> String:
+	var ext: String = path.get_extension()
+	var base: String = path.get_basename()
+	return "%s_%s.%s" % [base, suffix, ext] if not ext.is_empty() else "%s_%s" % [path, suffix]
+
 func save_novel_save(save: NovelSave, path := "user://novelsave.tres"):
-	var tmp_path: String = path + ".tmp"
-	var bak_path: String = path + ".bak"
+	var tmp_path: String = _derived_save_path(path, "tmp")
+	var bak_path: String = _derived_save_path(path, "bak")
 	var err = ResourceSaver.save(save, tmp_path)
 	if err != OK:
 		push_error("Failed to save novel data: %s" % err)
@@ -63,7 +68,6 @@ func save_novel_save(save: NovelSave, path := "user://novelsave.tres"):
 		DirAccess.copy_absolute(abs_path, abs_bak)
 	var rename_err := DirAccess.rename_absolute(abs_tmp, abs_path)
 	if rename_err != OK:
-		# Fallback if rename across filesystem fails
 		DirAccess.copy_absolute(abs_tmp, abs_path)
 		DirAccess.remove_absolute(abs_tmp)
 
@@ -72,7 +76,7 @@ func load_novel_save(path := "user://novelsave.tres") -> NovelSave:
 	if ResourceLoader.exists(path, "NovelSave"):
 		loaded = ResourceLoader.load(path, "NovelSave", ResourceLoader.CACHE_MODE_IGNORE) as NovelSave
 	if loaded == null:
-		var bak_path: String = path + ".bak"
+		var bak_path: String = _derived_save_path(path, "bak")
 		if ResourceLoader.exists(bak_path, "NovelSave"):
 			push_warning("Primary save missing or corrupted; recovering from backup: %s" % bak_path)
 			loaded = ResourceLoader.load(bak_path, "NovelSave", ResourceLoader.CACHE_MODE_IGNORE) as NovelSave
