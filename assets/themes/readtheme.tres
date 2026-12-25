@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=5 format=3 uid="uid://ca74qryoprq35"]
+[gd_resource type="Theme" format=3 uid="uid://ca74qryoprq35"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rqsf6"]
 content_margin_left = 5.0

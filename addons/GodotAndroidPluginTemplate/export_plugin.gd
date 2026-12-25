@@ -27,22 +27,16 @@ class AndroidExportPlugin extends EditorExportPlugin:
 
 	func _get_android_libraries(platform, debug):
 		if debug:
-			return PackedStringArray([_plugin_name + "/bin/" + _plugin_name + "-debug.aar"])
+			return PackedStringArray([_plugin_name + "/bin/debug/" + _plugin_name + "-debug.aar"])
 		else:
-			return PackedStringArray([_plugin_name + "/bin/" + _plugin_name + "-release.aar"])
+			return PackedStringArray([_plugin_name + "/bin/release/" + _plugin_name + "-release.aar"])
 
 	func _get_android_dependencies(platform, debug):
-		# TODO: Add remote dependices here.
-		if debug:
-			return PackedStringArray([
-				"androidx.media:media:1.6.0",
-				"androidx.core:core:1.8.0"
-			])
-		else:
-			return PackedStringArray([
-				"androidx.media:media:1.6.0",
-				"androidx.core:core:1.8.0"
-			])
+		# Keep these in step with the dependencies in plugin/build.gradle.kts.
+		return PackedStringArray([
+			"androidx.media3:media3-session:1.11.2",
+			"androidx.core:core:1.9.0",
+		])
 
 	func _get_name():
 		return _plugin_name
