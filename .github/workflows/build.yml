@@ -72,6 +72,10 @@ jobs:
             unzip -q -o "$TEMPLATE_ZIP" -d "$PROJECT_PATH/android/build"
             printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/.build_version"
             printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/build/.build_version"
+            if [ -f "$PROJECT_PATH/android/build/config.gradle" ]; then
+              sed -i -E 's/(compileSdk[[:space:]]*:[[:space:]]*)[0-9]+/\136/' "$PROJECT_PATH/android/build/config.gradle"
+            fi
+            echo "android.suppressUnsupportedCompileSdk=36" >> "$PROJECT_PATH/android/build/gradle.properties"
             touch "$PROJECT_PATH/android/build/.gdignore"
             if [ -f "$PROJECT_PATH/android/build/gradlew" ]; then chmod +x "$PROJECT_PATH/android/build/gradlew"; fi
           fi
