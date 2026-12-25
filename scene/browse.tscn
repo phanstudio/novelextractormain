@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3 uid="uid://by0liv6qg2fat"]
+[gd_scene format=3 uid="uid://by0liv6qg2fat"]
 
 [ext_resource type="Script" uid="uid://bxdx5gyxb137q" path="res://scripts/browse.gd" id="1_l0m82"]
 [ext_resource type="Texture2D" uid="uid://tvhl7jwl7b7n" path="res://assets/svg/refresh-cw.svg" id="2_3js8e"]
@@ -103,7 +103,7 @@ corner_radius_top_right = 50
 corner_radius_bottom_right = 50
 corner_radius_bottom_left = 50
 
-[node name="Browse" type="Control"]
+[node name="Browse" type="Control" unique_id=1032256167]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -113,9 +113,9 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_l0m82")
 
-[node name="BrowseRequest" type="HTTPRequest" parent="."]
+[node name="BrowseRequest" type="HTTPRequest" parent="." unique_id=1857626071]
 
-[node name="MarginContainer" type="PanelContainer" parent="."]
+[node name="MarginContainer" type="PanelContainer" parent="." unique_id=1827459432]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -125,45 +125,45 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_v0l8b")
 
-[node name="Main" type="VBoxContainer" parent="MarginContainer"]
+[node name="Main" type="VBoxContainer" parent="MarginContainer" unique_id=966193880]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="MarginContainer4" type="PanelContainer" parent="MarginContainer/Main"]
+[node name="MarginContainer4" type="PanelContainer" parent="MarginContainer/Main" unique_id=1864897814]
 self_modulate = Color(1, 1, 1, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="title" type="HBoxContainer" parent="MarginContainer/Main/MarginContainer4"]
+[node name="title" type="HBoxContainer" parent="MarginContainer/Main/MarginContainer4" unique_id=1384648672]
 layout_mode = 2
 
-[node name="Control" type="Control" parent="MarginContainer/Main/MarginContainer4/title"]
+[node name="Control" type="Control" parent="MarginContainer/Main/MarginContainer4/title" unique_id=436160740]
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="Label" type="Label" parent="MarginContainer/Main/MarginContainer4/title"]
+[node name="Label" type="Label" parent="MarginContainer/Main/MarginContainer4/title" unique_id=410126532]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Browse"
 horizontal_alignment = 1
 
-[node name="reloadButton" type="Button" parent="MarginContainer/Main/MarginContainer4/title"]
+[node name="reloadButton" type="Button" parent="MarginContainer/Main/MarginContainer4/title" unique_id=305313555]
 layout_mode = 2
 size_flags_vertical = 0
 icon = ExtResource("2_3js8e")
 flat = true
 
-[node name="searchbar" type="MarginContainer" parent="MarginContainer/Main"]
+[node name="searchbar" type="MarginContainer" parent="MarginContainer/Main" unique_id=1803045638]
 layout_mode = 2
 theme_override_constants/margin_left = 30
 theme_override_constants/margin_right = 30
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Main/searchbar"]
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Main/searchbar" unique_id=1139650518]
 layout_mode = 2
 
-[node name="clearButton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer"]
+[node name="clearButton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=1224098104]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -171,11 +171,11 @@ size_flags_vertical = 0
 icon = ExtResource("2_xeohp")
 flat = true
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Main/searchbar/HBoxContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=311708774]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="search" type="TextEdit" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer"]
+[node name="search" type="TextEdit" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer" unique_id=381588423]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -183,34 +183,34 @@ size_flags_horizontal = 3
 theme_override_styles/normal = SubResource("StyleBoxFlat_5sd4q")
 placeholder_text = "Search here"
 
-[node name="alert" type="Label" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer"]
+[node name="alert" type="Label" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer" unique_id=139139536]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "at least 3 letters"
 label_settings = SubResource("LabelSettings_xeohp")
 
-[node name="searchbutton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer"]
+[node name="searchbutton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=803140193]
 layout_mode = 2
 size_flags_vertical = 0
 text = "search"
 icon = ExtResource("3_3js8e")
 
-[node name="searchRequest" type="HTTPRequest" parent="MarginContainer/Main/searchbar"]
+[node name="searchRequest" type="HTTPRequest" parent="MarginContainer/Main/searchbar" unique_id=2064900109]
 unique_name_in_owner = true
 
-[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Main"]
+[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Main" unique_id=1788565691]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_wp4xf")
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Main/MarginContainer"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Main/MarginContainer" unique_id=2017091076]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="novel_holder" type="HFlowContainer" parent="MarginContainer/Main/MarginContainer/ScrollContainer"]
+[node name="novel_holder" type="HFlowContainer" parent="MarginContainer/Main/MarginContainer/ScrollContainer" unique_id=121330468]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -218,17 +218,17 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 1
 
-[node name="loading_bar" parent="MarginContainer/Main/MarginContainer" instance=ExtResource("2_86anp")]
+[node name="loading_bar" parent="MarginContainer/Main/MarginContainer" unique_id=982536270 instance=ExtResource("2_86anp")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="error_page" type="VBoxContainer" parent="MarginContainer/Main/MarginContainer"]
+[node name="error_page" type="VBoxContainer" parent="MarginContainer/Main/MarginContainer" unique_id=1444143917]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 alignment = 1
 
-[node name="TextureRect" type="TextureRect" parent="MarginContainer/Main/MarginContainer/error_page"]
+[node name="TextureRect" type="TextureRect" parent="MarginContainer/Main/MarginContainer/error_page" unique_id=1825435803]
 texture_filter = 1
 custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
@@ -237,30 +237,30 @@ texture = SubResource("AtlasTexture_ojkyp")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Main/MarginContainer/error_page"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Main/MarginContainer/error_page" unique_id=486893009]
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 3
 
-[node name="Label" type="Label" parent="MarginContainer/Main/MarginContainer/error_page/VBoxContainer"]
+[node name="Label" type="Label" parent="MarginContainer/Main/MarginContainer/error_page/VBoxContainer" unique_id=1225229197]
 layout_mode = 2
 text = "oops.."
 label_settings = SubResource("LabelSettings_jw2kc")
 horizontal_alignment = 1
 
-[node name="error" type="Label" parent="MarginContainer/Main/MarginContainer/error_page/VBoxContainer"]
+[node name="error" type="Label" parent="MarginContainer/Main/MarginContainer/error_page/VBoxContainer" unique_id=1607213344]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Something went wrong"
 horizontal_alignment = 1
 
-[node name="Button" type="Button" parent="MarginContainer/Main/MarginContainer/error_page/VBoxContainer"]
+[node name="Button" type="Button" parent="MarginContainer/Main/MarginContainer/error_page/VBoxContainer" unique_id=1446484724]
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 6
 text = "Reload Page"
 
-[node name="Control" parent="." node_paths=PackedStringArray("prev_button") instance=ExtResource("3_55mb8")]
+[node name="Control" parent="." unique_id=2092900137 node_paths=PackedStringArray("prev_button") instance=ExtResource("3_55mb8")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -275,10 +275,10 @@ visible = false
 [node name="play" parent="Control/MarginContainer/Novel/Control" index="0"]
 visible = false
 
-[node name="NovelRequest" type="HTTPRequest" parent="Control"]
+[node name="NovelRequest" type="HTTPRequest" parent="Control" unique_id=2056662693]
 unique_name_in_owner = true
 
-[node name="NovelLoading" type="Control" parent="."]
+[node name="NovelLoading" type="Control" parent="." unique_id=1394888700]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -288,7 +288,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="ColorRect" type="ColorRect" parent="NovelLoading"]
+[node name="ColorRect" type="ColorRect" parent="NovelLoading" unique_id=2065378272]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -298,7 +298,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.101961, 0.105882, 0.184314, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="NovelLoading"]
+[node name="MarginContainer" type="MarginContainer" parent="NovelLoading" unique_id=981213639]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -310,17 +310,17 @@ theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 20
 
-[node name="Novel" type="VBoxContainer" parent="NovelLoading/MarginContainer"]
+[node name="Novel" type="VBoxContainer" parent="NovelLoading/MarginContainer" unique_id=40188151]
 layout_mode = 2
 
-[node name="title" type="HBoxContainer" parent="NovelLoading/MarginContainer/Novel"]
+[node name="title" type="HBoxContainer" parent="NovelLoading/MarginContainer/Novel" unique_id=600299113]
 layout_mode = 2
 
-[node name="Control" type="Control" parent="NovelLoading/MarginContainer/Novel/title"]
+[node name="Control" type="Control" parent="NovelLoading/MarginContainer/Novel/title" unique_id=664110461]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="close" type="Button" parent="NovelLoading/MarginContainer/Novel/title/Control"]
+[node name="close" type="Button" parent="NovelLoading/MarginContainer/Novel/title/Control" unique_id=1581330850]
 top_level = true
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 1
@@ -332,101 +332,99 @@ size_flags_horizontal = 2
 icon = ExtResource("4_ojkyp")
 flat = true
 
-[node name="MarginContainer7" type="Panel" parent="NovelLoading/MarginContainer/Novel/title"]
+[node name="MarginContainer7" type="Panel" parent="NovelLoading/MarginContainer/Novel/title" unique_id=255090726]
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer8" type="Panel" parent="NovelLoading/MarginContainer/Novel/title"]
+[node name="MarginContainer8" type="Panel" parent="NovelLoading/MarginContainer/Novel/title" unique_id=809969296]
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="hero" type="HBoxContainer" parent="NovelLoading/MarginContainer/Novel"]
+[node name="hero" type="HBoxContainer" parent="NovelLoading/MarginContainer/Novel" unique_id=1666436032]
 layout_mode = 2
 
-[node name="MarginContainer7" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero"]
+[node name="MarginContainer7" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero" unique_id=1196487041]
 custom_minimum_size = Vector2(140, 200)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="NovelLoading/MarginContainer/Novel/hero"]
+[node name="VBoxContainer" type="VBoxContainer" parent="NovelLoading/MarginContainer/Novel/hero" unique_id=1140180718]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="MarginContainer4" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero/VBoxContainer"]
+[node name="MarginContainer4" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero/VBoxContainer" unique_id=497914057]
 custom_minimum_size = Vector2(100, 26)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer5" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero/VBoxContainer"]
+[node name="MarginContainer5" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero/VBoxContainer" unique_id=1026893769]
 custom_minimum_size = Vector2(80, 26)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer6" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero/VBoxContainer"]
+[node name="MarginContainer6" type="Panel" parent="NovelLoading/MarginContainer/Novel/hero/VBoxContainer" unique_id=1113310158]
 custom_minimum_size = Vector2(120, 26)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="actions" type="HBoxContainer" parent="NovelLoading/MarginContainer/Novel"]
+[node name="actions" type="HBoxContainer" parent="NovelLoading/MarginContainer/Novel" unique_id=1847482913]
 layout_mode = 2
 alignment = 1
 
-[node name="MarginContainer7" type="Panel" parent="NovelLoading/MarginContainer/Novel/actions"]
+[node name="MarginContainer7" type="Panel" parent="NovelLoading/MarginContainer/Novel/actions" unique_id=31397775]
 custom_minimum_size = Vector2(100, 35)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer8" type="Panel" parent="NovelLoading/MarginContainer/Novel/actions"]
+[node name="MarginContainer8" type="Panel" parent="NovelLoading/MarginContainer/Novel/actions" unique_id=458207156]
 custom_minimum_size = Vector2(100, 35)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer3" type="Panel" parent="NovelLoading/MarginContainer/Novel"]
+[node name="MarginContainer3" type="Panel" parent="NovelLoading/MarginContainer/Novel" unique_id=1764317557]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer" type="Panel" parent="NovelLoading/MarginContainer/Novel"]
+[node name="MarginContainer" type="Panel" parent="NovelLoading/MarginContainer/Novel" unique_id=357023025]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="MarginContainer2" type="Panel" parent="NovelLoading/MarginContainer/Novel"]
+[node name="MarginContainer2" type="Panel" parent="NovelLoading/MarginContainer/Novel" unique_id=588773913]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="NovelLoading"]
-libraries = {
-&"": SubResource("AnimationLibrary_gh6go")
-}
-autoplay = "load"
+[node name="AnimationPlayer" type="AnimationPlayer" parent="NovelLoading" unique_id=1800120612]
+libraries/ = SubResource("AnimationLibrary_gh6go")
+autoplay = &"load"
 
-[node name="errorAlert" type="Control" parent="."]
+[node name="errorAlert" type="Control" parent="." unique_id=1988834582]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -435,7 +433,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Label" type="Label" parent="errorAlert"]
+[node name="Label" type="Label" parent="errorAlert" unique_id=301975055]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5

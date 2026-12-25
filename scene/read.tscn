@@ -1,13 +1,13 @@
-[gd_scene load_steps=11 format=3 uid="uid://dliwbupvuedto"]
+[gd_scene format=3 uid="uid://dliwbupvuedto"]
 
 [ext_resource type="Script" uid="uid://bnesrl8ak5o86" path="res://scripts/read.gd" id="1_lyiot"]
-[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="7_safe"]
 [ext_resource type="Texture2D" uid="uid://bixxklrhp20xv" path="res://assets/svg/arrow-big-left-dash.svg" id="2_jmpur"]
 [ext_resource type="Texture2D" uid="uid://dk7pcjep5qsbi" path="res://assets/svg/audio-lines.svg" id="3_bdpfe"]
 [ext_resource type="Texture2D" uid="uid://pefe7ey6i7kp" path="res://assets/svg/audio-waveform.svg" id="3_boklx"]
 [ext_resource type="Texture2D" uid="uid://dllr37x3mo0a" path="res://assets/svg/settings.svg" id="3_ujyl0"]
 [ext_resource type="Texture2D" uid="uid://wqw4s0klj2um" path="res://assets/svg/step-forward.svg" id="4_bdpfe"]
 [ext_resource type="PackedScene" uid="uid://ckqy0sbxpqs0e" path="res://scene/custom_components/readersettings.tscn" id="6_u3p3h"]
+[ext_resource type="Script" uid="uid://b6u6aurto88b0" path="res://scripts/safe_area_margin.gd" id="7_safe"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boklx"]
 content_margin_left = 10.0
@@ -27,7 +27,7 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
-[node name="Read" type="Control" node_paths=PackedStringArray("prev_button")]
+[node name="Read" type="Control" unique_id=11053849 node_paths=PackedStringArray("prev_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,7 +38,7 @@ script = ExtResource("1_lyiot")
 prev_page = "uid://yy2bc4x6ej2v"
 prev_button = NodePath("MarginContainer/Chapters/title/close")
 
-[node name="colorbg" type="ColorRect" parent="."]
+[node name="colorbg" type="ColorRect" parent="." unique_id=1779656286]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -49,7 +49,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.101961, 0.105882, 0.184314, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=2130111141]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -66,101 +66,101 @@ base_top = 30
 base_right = 30
 base_bottom = 30
 
-[node name="Chapters" type="VBoxContainer" parent="MarginContainer"]
+[node name="Chapters" type="VBoxContainer" parent="MarginContainer" unique_id=322988077]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="title" type="HBoxContainer" parent="MarginContainer/Chapters"]
+[node name="title" type="HBoxContainer" parent="MarginContainer/Chapters" unique_id=1899943290]
 layout_mode = 2
 
-[node name="close" type="Button" parent="MarginContainer/Chapters/title"]
+[node name="close" type="Button" parent="MarginContainer/Chapters/title" unique_id=408455977]
 layout_mode = 2
 icon = ExtResource("2_jmpur")
 
-[node name="NovelName" type="Label" parent="MarginContainer/Chapters/title"]
+[node name="NovelName" type="Label" parent="MarginContainer/Chapters/title" unique_id=805001821]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Novel name"
 horizontal_alignment = 1
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Chapters"]
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Chapters" unique_id=255407653]
 layout_mode = 2
 
-[node name="ChapterNum" type="Label" parent="MarginContainer/Chapters/HBoxContainer"]
+[node name="ChapterNum" type="Label" parent="MarginContainer/Chapters/HBoxContainer" unique_id=1025845677]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Chapter num"
 
-[node name="settings" type="Button" parent="MarginContainer/Chapters/HBoxContainer"]
+[node name="settings" type="Button" parent="MarginContainer/Chapters/HBoxContainer" unique_id=691060781]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 icon = ExtResource("3_ujyl0")
 
-[node name="autoplay" type="Button" parent="MarginContainer/Chapters/HBoxContainer"]
+[node name="autoplay" type="Button" parent="MarginContainer/Chapters/HBoxContainer" unique_id=2024651634]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "auto"
 icon = ExtResource("3_boklx")
 
-[node name="play" type="Button" parent="MarginContainer/Chapters/HBoxContainer"]
+[node name="play" type="Button" parent="MarginContainer/Chapters/HBoxContainer" unique_id=2121783458]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 icon = ExtResource("3_bdpfe")
 
-[node name="pause" type="Button" parent="MarginContainer/Chapters/HBoxContainer"]
+[node name="pause" type="Button" parent="MarginContainer/Chapters/HBoxContainer" unique_id=979143946]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 icon = ExtResource("4_bdpfe")
 
-[node name="body" type="VBoxContainer" parent="MarginContainer/Chapters"]
+[node name="body" type="VBoxContainer" parent="MarginContainer/Chapters" unique_id=106111096]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Chapters/body"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Chapters/body" unique_id=1367427532]
 layout_mode = 2
 size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Chapters/body/ScrollContainer"]
+[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Chapters/body/ScrollContainer" unique_id=580571490]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_boklx")
 
-[node name="chapbody" type="VBoxContainer" parent="MarginContainer/Chapters/body/ScrollContainer/MarginContainer"]
+[node name="chapbody" type="VBoxContainer" parent="MarginContainer/Chapters/body/ScrollContainer/MarginContainer" unique_id=1158897921]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Chapters/body"]
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Chapters/body" unique_id=10727790]
 layout_mode = 2
 
-[node name="prevbutton" type="Button" parent="MarginContainer/Chapters/body/HBoxContainer"]
+[node name="prevbutton" type="Button" parent="MarginContainer/Chapters/body/HBoxContainer" unique_id=1409854771]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_u3p3h")
 text = "   Prev   "
 
-[node name="nextbutton" type="Button" parent="MarginContainer/Chapters/body/HBoxContainer"]
+[node name="nextbutton" type="Button" parent="MarginContainer/Chapters/body/HBoxContainer" unique_id=839207736]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Next"
 
-[node name="readsettings" parent="." node_paths=PackedStringArray("text_parent", "voice_parent") instance=ExtResource("6_u3p3h")]
+[node name="readsettings" parent="." unique_id=1663916137 node_paths=PackedStringArray("text_parent", "voice_parent") instance=ExtResource("6_u3p3h")]
 unique_name_in_owner = true
 visible = false
-layout_mode = 2
+layout_mode = 0
 anchors_preset = 0
 text_parent = NodePath("../MarginContainer/Chapters/body/ScrollContainer/MarginContainer/chapbody")
 voice_parent = NodePath("..")
