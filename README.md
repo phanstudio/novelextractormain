@@ -49,3 +49,9 @@ git clone https://github.com/yourname/novelflow.git
 This project is open-source and licensed under the MIT License.
 
 ---
+
+
+the solution:
+http://gemini.google.com/app/c8ffa5c3ebc123f7?is_sa=1&is_sa=1&android-min-version=301356232&ios-min-version=322.0&campaign_id=bkws&pt=9008&mt=8&ct=p-growth-sem-bkws
+
+for the speach issues...
