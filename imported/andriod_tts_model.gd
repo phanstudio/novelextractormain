@@ -36,7 +36,7 @@ func _on_reading_progress_updated(main_chapter: int, total_chapters: int, curren
 	if is_queue_mode:
 		# Calculate overall progress across all chapters
 		var chapter_progress = float(main_chapter) / float(total_chapters) if total_chapters > 0 else 0.0
-		var chunk_progress = float(main_chapter) / float(total_chunks) if total_chunks > 0 else 0.0
+		var chunk_progress = float(current_chunk) / float(total_chunks) if total_chunks > 0 else 0.0
 		var current_chapter_contribution = chunk_progress / float(total_chapters) if total_chapters > 0 else 0.0
 		var overall_progress = chapter_progress + current_chapter_contribution
 		print("Reading progress: Chapter %d/%d, Chunk %d/%d (%.1f%%)" % [
@@ -53,10 +53,15 @@ func _on_reading_progress_updated(main_chapter: int, total_chapters: int, curren
 
 func update_media_notification():
 	if media_notification_plugin:
+		var novel_display_name: String = Globals.selected_novel
+		if Globals.novel_data and Globals.novel_data.novels.has(Globals.selected_novel):
+			var nd: NovelData = Globals.novel_data.novels[Globals.selected_novel]
+			if not nd.name.is_empty():
+				novel_display_name = nd.name
 		media_notification_plugin.setMediaMetadata(
-			current_title,
-			current_chapter,
-			"TTS Novel Reader"
+			"",
+			novel_display_name,
+			"NovelFlow"
 		)
 
 func show_media_notification_if_playing():
@@ -64,14 +69,12 @@ func show_media_notification_if_playing():
 		update_media_notification()
 
 func next() -> void:
-	if pos < chapter_list.size() - 1:
-		media_notification_plugin.stopQueue()
+	if media_notification_plugin and pos < chapter_list.size() - 1:
 		selected_chapter = chapter_list[pos + 1]
 		media_notification_plugin.nextChapter()
 
 func prev() -> void:
-	if pos > 0:
-		media_notification_plugin.stopQueue()
+	if media_notification_plugin and pos > 0:
 		selected_chapter = chapter_list[pos - 1]
 		media_notification_plugin.previousChapter()
 
@@ -119,4 +122,7 @@ func _on_playback_state_changed(playing: bool):
 	playing_changed.emit(playing)
 
 func _on_change_chapter(chapterIndex: int, _chapterTitle: String, _totalChapters: int):
+	pos = chapterIndex
+	if pos >= 0 and pos < chapter_list.size():
+		selected_chapter = chapter_list[pos]
 	change_chapter.emit(chapterIndex)
