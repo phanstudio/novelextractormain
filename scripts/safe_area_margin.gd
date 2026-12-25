@@ -10,8 +10,16 @@ class_name SafeAreaMarginContainer
 @export var base_right: int = 0
 @export var base_bottom: int = 0
 
-@export var min_mobile_top: int = 24
-@export var min_mobile_bottom: int = 36
+@export var min_mobile_top: int = 12
+@export var min_mobile_bottom: int = 16
+
+func _has_safe_area_ancestor() -> bool:
+	var p: Node = get_parent()
+	while p != null:
+		if p is SafeAreaMarginContainer:
+			return true
+		p = p.get_parent()
+	return false
 
 func _ready() -> void:
 	_apply_safe_area()
@@ -29,6 +37,13 @@ func _on_display_settings_changed() -> void:
 
 func _apply_safe_area() -> void:
 	if not is_inside_tree():
+		return
+
+	if _has_safe_area_ancestor():
+		add_theme_constant_override("margin_left", base_left)
+		add_theme_constant_override("margin_right", base_right)
+		add_theme_constant_override("margin_top", base_top)
+		add_theme_constant_override("margin_bottom", base_bottom)
 		return
 
 	var top_inset: int = 0
@@ -54,7 +69,7 @@ func _apply_safe_area() -> void:
 		var immersive: bool = Globals != null and Globals.is_immersive_mode()
 		if not immersive:
 			top_inset = max(top_inset, min_mobile_top)
-			bottom_inset = max(bottom_inset, min_mobile_bottom)
+		bottom_inset = max(bottom_inset, min_mobile_bottom)
 
 	add_theme_constant_override("margin_left", base_left + (left_inset if apply_sides else 0))
 	add_theme_constant_override("margin_right", base_right + (right_inset if apply_sides else 0))

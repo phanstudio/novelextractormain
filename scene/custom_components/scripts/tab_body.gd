@@ -7,15 +7,19 @@ var current_tab:int = 0
 # add custom scene here
 
 func _ready() -> void:
+	add_theme_constant_override("separation", 8)
 	var count = 0
 	var b_group = ButtonGroup.new()
 	for i in tab_container.get_children():
-		var tab:Button = Button.new() # change this to a custom scene # create a custom pressed
+		var tab: Button = Button.new()
 		tab.name = i.name
 		tab.text = i.name
 		tab.toggle_mode = true
 		tab.button_group = b_group
 		tab.focus_mode = Control.FOCUS_NONE
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size = Vector2(0, 44)
+		tab.add_theme_font_size_override("font_size", 15)
 		tab.pressed.connect(set_current_tab.bind(count))
 		add_child(tab)
 		if count == current_tab:
