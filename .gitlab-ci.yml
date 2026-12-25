@@ -42,15 +42,15 @@ android_debug:
     paths:
       - build/android
 
-# Windows Desktop Release Job
-windows_release:
-  stage: export
-  script:
-    - mkdir -v -p build/windows
-    - EXPORT_DIR="$(readlink -f build)"
-    - cd $PROJECT_PATH
-    - godot --headless --verbose --export-release "Windows Desktop" "$EXPORT_DIR/windows/$EXPORT_NAME.exe"
-  artifacts:
-    name: $EXPORT_NAME-$CI_JOB_NAME
-    paths:
-      - build/windows
+# # Windows Desktop Release Job
+# windows_release:
+#   stage: export
+#   script:
+#     - mkdir -v -p build/windows
+#     - EXPORT_DIR="$(readlink -f build)"
+#     - cd $PROJECT_PATH
+#     - godot --headless --verbose --export-release "Windows Desktop" "$EXPORT_DIR/windows/$EXPORT_NAME.exe"
+#   artifacts:
+#     name: $EXPORT_NAME-$CI_JOB_NAME
+#     paths:
+#       - build/windows
