@@ -55,7 +55,8 @@ func _ready() -> void:
 		tts_model.playing_changed.connect(_on_playbuttton_changed)
 		add_child(tts_model)
 		load_novel()
-	tts_model.stop() # change this
+	if tts_model:
+		tts_model.stop() # change this
 	voice_id = Globals.voice_id
 
 func load_novel():
@@ -104,8 +105,9 @@ func create_verses(num:int):
 	chapbody.add_child(button)
 
 func _seek(): # can add a check for if playing
-	tts_model.tts_index = tts_index
-	tts_model.seek()
+	if tts_model:
+		tts_model.tts_index = tts_index
+		tts_model.seek()
 
 func remove_filler(text: String) -> String:
 	text = text.replace("--", "")
@@ -118,23 +120,28 @@ func _on_nextbutton_pressed() -> void:
 	next()
 
 func next():
-	tts_model.next()
+	if tts_model:
+		tts_model.next()
 
-func _on_change_chapter(new_chapter): # don't forget about +1 pos
-	pos = max(min(new_chapter, chapter_list.size() - 1), 0)
+func _on_change_chapter(new_chapter):
+	if chapter_list.is_empty():
+		return
+	pos = clampi(new_chapter, 0, chapter_list.size() - 1)
 	print("Chapter changed: ", pos)
-	if pos < chapter_list.size() - 1:
-		Globals.selected_chapter = chapter_list[pos]
-		load_novel()
+	Globals.selected_chapter = chapter_list[pos]
+	load_novel()
 
 func _on_verse_changed(new_verse):
 	update_verse(new_verse, true)
 
 func _on_prevbutton_pressed() -> void:
 	stopped_pressed = true
-	tts_model.prev()
+	if tts_model:
+		tts_model.prev()
 
 func _on_pause_pressed() -> void:
+	if not tts_model:
+		return
 	tts_model._on_pause_pressed()
 	if tts_model.is_playing:
 		pause.icon = PAUSE
@@ -143,7 +150,8 @@ func _on_pause_pressed() -> void:
 
 func _on_play_toggled(toggled_on: bool) -> void:
 	print(toggled_on, ": tooge in play button")
-	tts_model._on_play_toggled(toggled_on)
+	if tts_model:
+		tts_model._on_play_toggled(toggled_on)
 	stopped_pressed = !toggled_on
 
 func stop_audio(): # change to a ui thing
