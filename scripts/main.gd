@@ -43,6 +43,7 @@ func _reload():
 		var novel_container: NovelContainer = NOVEL_CONTAINER.instantiate()
 		saved.add_child(novel_container)
 		novel_container.set_info(novel.name)
+		novel_container.set_progress(novel.get_progress_text())
 		novel_container.get_image_from_url("", Globals.novel_data.load_image(novel))
 		novel_container.pressed.connect(
 			func():

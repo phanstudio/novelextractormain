@@ -64,10 +64,12 @@ func _set_novel_properties(propeties:Dictionary):
 		novel_data.set(i, propeties[i])
 
 func generate_content(nov_path:String, nov_name:String, chap_num:int, nov_desc:String =""):
-	for i in body.get_children(): body.remove_child(i)
+	for i in body.get_children():
+		body.remove_child(i)
+		i.queue_free()
 	if novel_name:
 		novel_name.text = nov_name
-		chapters.text = "Chapters(%s)"% chap_num
+		_update_chapters_header(chap_num)
 	if nov_desc:
 		novel_desc.text = nov_desc
 	if Globals.novel_data.novels.has(nov_path):
@@ -77,9 +79,21 @@ func generate_content(nov_path:String, nov_name:String, chap_num:int, nov_desc:S
 	for i in chap_num:
 		create_chapters(i)
 	if Globals.novel_data.novels.has(nov_path):
-		if Globals.novel_data.novels[nov_path].current_chapter != 0:
-			currently_reading.text = "Currently reading Chapter %s"%(
-				Globals.novel_data.novels[nov_path].current_chapter)
+		var nd: NovelData = Globals.novel_data.novels[nov_path]
+		if nd.current_chapter != 0:
+			currently_reading.text = "Currently reading Chapter %s  (%s)" % [
+				nd.current_chapter,
+				nd.get_progress_text()
+			]
+
+func _update_chapters_header(chap_num: int) -> void:
+	if not chapters:
+		return
+	if Globals.novel_data.novels.has(current_novel):
+		var nd: NovelData = Globals.novel_data.novels[current_novel]
+		chapters.text = "Chapters (%d)  •  %s" % [chap_num, nd.get_progress_text()]
+	else:
+		chapters.text = "Chapters (%d)" % chap_num
 
 func set_cover(img:Texture):
 	novel_cover.texture = img
@@ -115,29 +129,53 @@ func genrate_from_novel_url(novel_url):
 
 func _update_filter(id:int):
 	var filters = filterbutton.get_popup().get_item_text(id)
-	match filters:
-		"None":
-			pass # implement filter
-		"Only download":
-			pass
+	for i in range(body.get_child_count()):
+		var btn := body.get_child(i) as Button
+		if btn == null:
+			continue
+		var chap_num: int = i + 1
+		var is_downloaded: bool = chap_num in download_list
+		var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
+		match filters:
+			"None":
+				btn.visible = true
+			"Only downloaded", "Only download":
+				btn.visible = is_downloaded
+			"Unread":
+				btn.visible = not is_read
+
+func _apply_chapter_button_style(button: Button, chap_num: int, is_downloaded: bool) -> void:
+	var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
+	button.text = "Chapter %d  •  Read" % chap_num if is_read else "Chapter %d" % chap_num
+	if is_read and is_downloaded:
+		button.icon = CHECK_CHECK
+	elif is_downloaded:
+		button.icon = CHECK_LINE
+	elif is_read:
+		button.icon = CHECK
+	else:
+		button.icon = DOWNLOAD
+	button.modulate = Color(0.62, 0.66, 0.76, 1.0) if is_read else Color(1.0, 1.0, 1.0, 1.0)
+	button.disabled = not is_downloaded
 
 func create_chapters(key):
-	var button = PassthroughButton.new()#Button.new()
+	var chap_num: int = key + 1
+	var button = PassthroughButton.new()
 	button.custom_minimum_size.y = 40
-	button.text = "Chapter %s"%[key+1]
-	button.icon = DOWNLOAD if key+1 not in download_list else CHECK_LINE
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.pressed.connect(func(): Globals.selected_chapter = key+1; self.on_next_pressed())
-	button.disabled = key+1 not in download_list
+	button.pressed.connect(func(): Globals.selected_chapter = chap_num; self.on_next_pressed())
+	_apply_chapter_button_style(button, chap_num, chap_num in download_list)
 	body.add_child(button)
 
 func update_chapters(index, disabled:bool = true):
-	if index+1 not in download_list: # can be better
+	var chap_num: int = index + 1
+	if not disabled and chap_num not in download_list:
+		download_list.append(chap_num)
+	if index >= 0 and index < body.get_child_count():
 		var button = body.get_child(index) as Button
-		button.disabled = disabled
-		button.icon = DOWNLOAD if disabled else CHECK_LINE
+		_apply_chapter_button_style(button, chap_num, not disabled)
 		Globals.save_info()
 
 func update_max(new_max: int):

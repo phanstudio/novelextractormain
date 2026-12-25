@@ -40,6 +40,10 @@ static func serialize_save(save: NovelSave) -> Dictionary:
 		var genres_copy: Array[String] = []
 		for g in nd.genres:
 			genres_copy.append(str(g))
+		var read_chaps: Array[int] = []
+		for rc in nd.read_list:
+			read_chaps.append(int(rc))
+		read_chaps.sort()
 		novels_dict[str(novel_key)] = {
 			"name": nd.name,
 			"max_chapter_num": nd.max_chapter_num,
@@ -51,6 +55,7 @@ static func serialize_save(save: NovelSave) -> Dictionary:
 			"last_update_time": nd.last_update_time,
 			"last_update_amount": nd.last_update_amount,
 			"downloaded_chapters": downloaded_chaps,
+			"read_list": read_chaps,
 			"has_cover": (not nd.image_path.is_empty()) and FileAccess.file_exists(nd.image_path),
 		}
 
@@ -241,6 +246,9 @@ static func import_library(save: NovelSave, src_path: String, replace_existing: 
 				genres_arr.append(str(g))
 			nd.genres = genres_arr
 			save.novels[key_str] = nd
+
+		for rc in raw.get("read_list", []):
+			nd.mark_chapter_read(int(rc))
 
 		var folder_path: String = "user://novels/%s" % key_str
 		if zip_reader:

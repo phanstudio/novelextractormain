@@ -70,6 +70,7 @@ func load_novel():
 		prevbutton.disabled = false if pos > 0 else true
 		var current_novel_data: NovelData = Globals.novel_data.novels[Globals.selected_novel]
 		current_novel_data.current_chapter = Globals.selected_chapter
+		current_novel_data.mark_chapter_read(Globals.selected_chapter)
 		Globals.novel_data.record_history(
 			Globals.selected_novel,
 			current_novel_data.name,

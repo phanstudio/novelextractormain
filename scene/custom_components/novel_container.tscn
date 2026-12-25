@@ -43,11 +43,20 @@ expand_mode = 1
 
 [node name="Label" type="Label" parent="VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(50, 50)
+custom_minimum_size = Vector2(50, 42)
 layout_mode = 2
 text = "nice novelnnnnnn"
 autowrap_mode = 3
 max_lines_visible = 2
+
+[node name="ProgressLabel" type="Label" parent="VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.7, 0.76, 0.9, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Read 0 / 0"
+clip_text = true
 
 [node name="Control" type="Control" parent="."]
 show_behind_parent = true

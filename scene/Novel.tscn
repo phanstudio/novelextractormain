@@ -315,11 +315,13 @@ unique_name_in_owner = true
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 2
 icon = ExtResource("6_5twmx")
-item_count = 2
+item_count = 3
 popup/item_0/text = "None"
 popup/item_0/id = 0
 popup/item_1/text = "Only downloaded"
 popup/item_1/id = 1
+popup/item_2/text = "Unread"
+popup/item_2/id = 2
 
 [node name="currently_reading" type="Button" parent="MarginContainer/Novel/ScrollContainer/body"]
 unique_name_in_owner = true

@@ -3,6 +3,7 @@ class_name NovelContainer
 
 @onready var texture_rect: TextureRect = %TextureRect
 @onready var label: Label = %Label
+@onready var progress_label: Label = %ProgressLabel
 @onready var http_request: HTTPRequest = %HTTPRequest
 @onready var novel_container: Button = %NovelContainer
 
@@ -17,6 +18,11 @@ func _ready() -> void:
 
 func set_info(label_text: String):
 	label.text = label_text
+
+func set_progress(progress_text: String) -> void:
+	if progress_label:
+		progress_label.text = progress_text
+		progress_label.visible = not progress_text.is_empty()
 
 func get_image_from_url(url:String, image_object:ImageTexture=null):
 	if !url.is_empty():
