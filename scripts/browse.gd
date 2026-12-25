@@ -21,9 +21,10 @@ var tween: Tween
 var error_tween: Tween
 
 const NOVEL_CONTAINER = preload("res://scene/custom_components/novel_container.tscn")
+const DEFAULT_GENRE_FOR_BROWSE = "Horror"#"Fantasy" # later add list of default in settings with a list
 
 func _ready() -> void:
-	send_post_request("Fantasy")
+	send_post_request(DEFAULT_GENRE_FOR_BROWSE)
 	browse_request.request_completed.connect(process_browse_request)
 	novel_request.request_completed.connect(process_novel_info_request)
 	search_request.request_completed.connect(process_search_request)
@@ -239,7 +240,7 @@ func _on_reload_button_2_pressed() -> void:
 	novel_holder.hide()
 	loading_bar.show()
 	error_page.hide()
-	send_post_request("Fantasy")
+	send_post_request(DEFAULT_GENRE_FOR_BROWSE)
 
 func play_alert():
 	if error_tween:
