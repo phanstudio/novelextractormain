@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3 uid="uid://flu6c3mv3dem"]
+[gd_scene load_steps=10 format=3 uid="uid://flu6c3mv3dem"]
 
 [ext_resource type="PackedScene" uid="uid://b7kuxbmh1bcmg" path="res://scene/settings.tscn" id="1_aken3"]
 [ext_resource type="PackedScene" uid="uid://cjtqifmpno8fg" path="res://scene/main.tscn" id="2_kjc7l"]
 [ext_resource type="PackedScene" uid="uid://by0liv6qg2fat" path="res://scene/browse.tscn" id="3_kjc7l"]
 [ext_resource type="Script" uid="uid://dw7u8gbcet84j" path="res://scene/custom_components/scripts/tab_body.gd" id="3_tcohb"]
+[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="4_safe"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dl4ha"]
 content_margin_left = 5.0
@@ -39,6 +40,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.101961, 0.105882, 0.184314, 1)
+
 [node name="VBoxContainer" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -48,7 +59,13 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 
-[node name="TabContainer" type="TabContainer" parent="VBoxContainer"]
+[node name="TopSafeArea" type="MarginContainer" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("4_safe")
+apply_bottom = false
+
+[node name="TabContainer" type="TabContainer" parent="VBoxContainer/TopSafeArea"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/tabbar_background = SubResource("StyleBoxFlat_dl4ha")
@@ -59,16 +76,16 @@ current_tab = 0
 tabs_position = 1
 tabs_visible = false
 
-[node name="Home" parent="VBoxContainer/TabContainer" instance=ExtResource("2_kjc7l")]
+[node name="Home" parent="VBoxContainer/TopSafeArea/TabContainer" instance=ExtResource("2_kjc7l")]
 layout_mode = 2
 metadata/_tab_index = 0
 
-[node name="Browse" parent="VBoxContainer/TabContainer" instance=ExtResource("3_kjc7l")]
+[node name="Browse" parent="VBoxContainer/TopSafeArea/TabContainer" instance=ExtResource("3_kjc7l")]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 1
 
-[node name="Settings" parent="VBoxContainer/TabContainer" instance=ExtResource("1_aken3")]
+[node name="Settings" parent="VBoxContainer/TopSafeArea/TabContainer" instance=ExtResource("1_aken3")]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2
@@ -77,11 +94,17 @@ metadata/_tab_index = 2
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_eprvu")
 
-[node name="TabBody" type="HBoxContainer" parent="VBoxContainer/PanelContainer" node_paths=PackedStringArray("tab_container")]
+[node name="BottomSafeArea" type="MarginContainer" parent="VBoxContainer/PanelContainer"]
+layout_mode = 2
+script = ExtResource("4_safe")
+apply_top = false
+base_bottom = 6
+
+[node name="TabBody" type="HBoxContainer" parent="VBoxContainer/PanelContainer/BottomSafeArea" node_paths=PackedStringArray("tab_container")]
 layout_mode = 2
 alignment = 1
 script = ExtResource("3_tcohb")
-tab_container = NodePath("../../TabContainer")
+tab_container = NodePath("../../../TopSafeArea/TabContainer")
 
-[connection signal="tab_changed" from="VBoxContainer/TabContainer" to="VBoxContainer/TabContainer/Home" method="_on_tab_container_tab_changed"]
-[connection signal="tab_changed" from="VBoxContainer/TabContainer" to="VBoxContainer/TabContainer/Browse" method="_on_tab_container_tab_changed"]
+[connection signal="tab_changed" from="VBoxContainer/TopSafeArea/TabContainer" to="VBoxContainer/TopSafeArea/TabContainer/Home" method="_on_tab_container_tab_changed"]
+[connection signal="tab_changed" from="VBoxContainer/TopSafeArea/TabContainer" to="VBoxContainer/TopSafeArea/TabContainer/Browse" method="_on_tab_container_tab_changed"]

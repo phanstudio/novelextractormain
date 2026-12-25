@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3 uid="uid://dliwbupvuedto"]
+[gd_scene load_steps=11 format=3 uid="uid://dliwbupvuedto"]
 
 [ext_resource type="Script" uid="uid://bnesrl8ak5o86" path="res://scripts/read.gd" id="1_lyiot"]
+[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="7_safe"]
 [ext_resource type="Texture2D" uid="uid://bixxklrhp20xv" path="res://assets/svg/arrow-big-left-dash.svg" id="2_jmpur"]
 [ext_resource type="Texture2D" uid="uid://dk7pcjep5qsbi" path="res://assets/svg/audio-lines.svg" id="3_bdpfe"]
 [ext_resource type="Texture2D" uid="uid://pefe7ey6i7kp" path="res://assets/svg/audio-waveform.svg" id="3_boklx"]
@@ -59,6 +60,11 @@ theme_override_constants/margin_left = 30
 theme_override_constants/margin_top = 30
 theme_override_constants/margin_right = 30
 theme_override_constants/margin_bottom = 30
+script = ExtResource("7_safe")
+base_left = 30
+base_top = 30
+base_right = 30
+base_bottom = 30
 
 [node name="Chapters" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2

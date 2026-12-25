@@ -1,6 +1,7 @@
-[gd_scene load_steps=23 format=3 uid="uid://yy2bc4x6ej2v"]
+[gd_scene load_steps=24 format=3 uid="uid://yy2bc4x6ej2v"]
 
 [ext_resource type="Script" uid="uid://x0umafx8x0e6" path="res://scripts/novel.gd" id="1_rhcgk"]
+[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="11_safe"]
 [ext_resource type="Texture2D" uid="uid://bixxklrhp20xv" path="res://assets/svg/arrow-big-left-dash.svg" id="2_5t18o"]
 [ext_resource type="Texture2D" uid="uid://crmavh55epsaw" path="res://assets/svg/arrow-down-to-line.svg" id="3_yk7lt"]
 [ext_resource type="Texture2D" uid="uid://tvhl7jwl7b7n" path="res://assets/svg/refresh-cw.svg" id="4_wq1qs"]
@@ -167,6 +168,11 @@ theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 20
+script = ExtResource("11_safe")
+base_left = 20
+base_top = 20
+base_right = 20
+base_bottom = 20
 
 [node name="Novel" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2

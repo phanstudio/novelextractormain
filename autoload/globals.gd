@@ -1,5 +1,9 @@
 extends Node
+signal display_settings_changed
+
 const save_path: String = "user://save.tres"
+const WINDOW_EXPAND_SCALES: Array[float] = [1.0, 1.2, 1.5, 1.8, 2.0]
+
 var novel_data: NovelSave
 var selected_novel: String
 var selected_chapter: int
@@ -9,11 +13,35 @@ var voice_id
 
 func _ready() -> void:
 	var voices = DisplayServer.tts_get_voices_for_language("en")
-	voice_id = voices[0]
+	if voices.size() > 0:
+		voice_id = voices[0]
+	apply_display_settings()
 
 func _enter_tree() -> void:
 	novel_data = load_novel_save(save_path)
 	#novel_data = NovelSave.new()
+
+func apply_display_settings() -> void:
+	if novel_data == null:
+		return
+	var expand_index: int = int(novel_data.settings.get("window_expand", 2))
+	if expand_index >= 0 and expand_index < WINDOW_EXPAND_SCALES.size():
+		if get_window():
+			get_window().content_scale_factor = WINDOW_EXPAND_SCALES[expand_index]
+	set_immersive_mode(is_immersive_mode(), false)
+
+func is_immersive_mode() -> bool:
+	if novel_data == null:
+		return false
+	return bool(novel_data.settings.get("immersive_mode", false))
+
+func set_immersive_mode(enabled: bool, persist: bool = true) -> void:
+	if novel_data != null and persist:
+		novel_data.settings["immersive_mode"] = enabled
+	var target_mode := DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != target_mode:
+		DisplayServer.window_set_mode(target_mode)
+	display_settings_changed.emit()
 
 func save_info() -> void:
 	save_novel_save(novel_data, save_path)
