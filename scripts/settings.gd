@@ -2,12 +2,34 @@ extends Page
 
 @onready var window_expand: OptionDropdown = %WindowExpand
 @onready var immersive_mode_toggle: CheckButton = %ImmersiveModeToggle
+@onready var auto_backup_option: OptionButton = %AutoBackupOption
+@onready var include_chapters_toggle: CheckButton = %IncludeChaptersToggle
+@onready var backups_list: VBoxContainer = %BackupsList
+@onready var status_label: Label = %SettingsStatusLabel
+@onready var export_dialog: FileDialog = %ExportFileDialog
+@onready var import_dialog: FileDialog = %ImportFileDialog
+@onready var confirm_dialog: ConfirmationDialog = %ConfirmActionDialog
+
+const AUTO_BACKUP_KEYS: Array[String] = ["off", "daily", "weekly"]
+
+var _export_as_zip: bool = true
+var _import_replace_mode: bool = false
+var _pending_confirm_action: Callable
 
 func _ready() -> void:
 	window_expand.set_selected(Globals.novel_data.settings.get_or_add("window_expand", 2), true)
 	immersive_mode_toggle.set_pressed_no_signal(Globals.is_immersive_mode())
 
-func _on_window_expand_item_selected(index: int) -> void: # change later
+	var auto_key: String = str(Globals.novel_data.settings.get("auto_backup_interval", "off"))
+	var auto_idx: int = max(0, AUTO_BACKUP_KEYS.find(auto_key))
+	auto_backup_option.select(auto_idx)
+
+	var include_chaps: bool = bool(Globals.novel_data.settings.get("backup_include_chapters", true))
+	include_chapters_toggle.set_pressed_no_signal(include_chaps)
+
+	_refresh_backups_list()
+
+func _on_window_expand_item_selected(index: int) -> void:
 	get_window().content_scale_factor = window_expand.get_text_from_index(index).to_float()
 	Globals.novel_data.settings.set("window_expand", index)
 	Globals.display_settings_changed.emit()
@@ -16,5 +38,211 @@ func _on_immersive_mode_toggled(toggled_on: bool) -> void:
 	Globals.set_immersive_mode(toggled_on, true)
 	Globals.save_info()
 
+func _on_auto_backup_option_item_selected(index: int) -> void:
+	if index >= 0 and index < AUTO_BACKUP_KEYS.size():
+		Globals.novel_data.settings["auto_backup_interval"] = AUTO_BACKUP_KEYS[index]
+		Globals.save_info()
+		_show_status("Auto-backup set to %s." % auto_backup_option.get_item_text(index))
+
+func _on_include_chapters_toggled(toggled_on: bool) -> void:
+	Globals.novel_data.settings["backup_include_chapters"] = toggled_on
+	Globals.save_info()
+
+func _on_export_zip_button_pressed() -> void:
+	_export_as_zip = true
+	var default_name := "novelextractor_library_%s.zip" % LibraryBackupManager.build_timestamp_slug()
+	export_dialog.filters = PackedStringArray(["*.zip ; Library Full Archive"])
+	export_dialog.current_dir = LibraryBackupManager.get_default_export_dir()
+	export_dialog.current_file = default_name
+	export_dialog.popup_centered()
+
+func _on_export_json_button_pressed() -> void:
+	_export_as_zip = false
+	var default_name := "novelextractor_library_%s.json" % LibraryBackupManager.build_timestamp_slug()
+	export_dialog.filters = PackedStringArray(["*.json ; Library JSON"])
+	export_dialog.current_dir = LibraryBackupManager.get_default_export_dir()
+	export_dialog.current_file = default_name
+	export_dialog.popup_centered()
+
+func _on_export_file_selected(path: String) -> void:
+	var res: Dictionary
+	if _export_as_zip:
+		if not path.to_lower().ends_with(".zip"):
+			path += ".zip"
+		res = LibraryBackupManager.export_library_zip(Globals.novel_data, path, true)
+	else:
+		if not path.to_lower().ends_with(".json"):
+			path += ".json"
+		res = LibraryBackupManager.export_library_json(Globals.novel_data, path)
+
+	if res.get("ok", false):
+		_show_status("Exported %d novel(s) (%d chapters) to:\n%s" % [
+			int(res.get("novel_count", 0)),
+			int(res.get("chapter_count", 0)),
+			path
+		])
+	else:
+		_show_status("Export failed: %s" % str(res.get("error", "Unknown error")), true)
+
+func _on_import_merge_button_pressed() -> void:
+	_import_replace_mode = false
+	import_dialog.current_dir = LibraryBackupManager.get_default_export_dir()
+	import_dialog.popup_centered()
+
+func _on_import_replace_button_pressed() -> void:
+	_ask_confirm(
+		"Replace Library",
+		"Importing in Replace mode will overwrite your current library and history. Continue?",
+		func():
+			_import_replace_mode = true
+			import_dialog.current_dir = LibraryBackupManager.get_default_export_dir()
+			import_dialog.popup_centered()
+	)
+
+func _on_import_file_selected(path: String) -> void:
+	var res: Dictionary = LibraryBackupManager.import_library(
+		Globals.novel_data,
+		path,
+		_import_replace_mode
+	)
+	if res.get("ok", false):
+		Globals.save_info()
+		Globals.apply_display_settings()
+		_show_status("Imported %d novel(s), %d chapter(s), %d history item(s)." % [
+			int(res.get("novels_imported", 0)),
+			int(res.get("chapters_imported", 0)),
+			int(res.get("history_imported", 0)),
+		])
+	else:
+		_show_status("Import failed: %s" % str(res.get("error", "Unknown error")), true)
+
+func _on_create_backup_button_pressed() -> void:
+	var include_chaps: bool = include_chapters_toggle.button_pressed
+	var res: Dictionary = LibraryBackupManager.create_backup(Globals.novel_data, include_chaps, false)
+	if res.get("ok", false):
+		_show_status("Backup created (%d novel(s), %d chapter(s))." % [
+			int(res.get("novel_count", 0)),
+			int(res.get("chapter_count", 0)),
+		])
+		_refresh_backups_list()
+	else:
+		_show_status("Backup failed: %s" % str(res.get("error", "Unknown error")), true)
+
+func _refresh_backups_list() -> void:
+	for child in backups_list.get_children():
+		backups_list.remove_child(child)
+		child.queue_free()
+
+	var backups: Array[Dictionary] = LibraryBackupManager.list_backups()
+	if backups.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "No backups saved yet."
+		empty_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+		backups_list.add_child(empty_lbl)
+		return
+
+	for item in backups:
+		backups_list.add_child(_build_backup_row(item))
+
+func _build_backup_row(item: Dictionary) -> Control:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.101961, 0.105882, 0.184314, 1)
+	style.content_margin_left = 10
+	style.content_margin_top = 6
+	style.content_margin_right = 10
+	style.content_margin_bottom = 6
+	style.corner_radius_top_left = 6
+	style.corner_radius_top_right = 6
+	style.corner_radius_bottom_right = 6
+	style.corner_radius_bottom_left = 6
+	panel.add_theme_stylebox_override("panel", style)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	panel.add_child(hbox)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_child(info)
+
+	var name_lbl := Label.new()
+	name_lbl.text = str(item["filename"])
+	name_lbl.clip_text = true
+	info.add_child(name_lbl)
+
+	var meta_lbl := Label.new()
+	var kind_tag: String = "Auto" if bool(item["is_auto"]) else "Manual"
+	meta_lbl.text = "%s  •  %s" % [kind_tag, LibraryBackupManager.format_size(int(item["size_bytes"]))]
+	meta_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+	info.add_child(meta_lbl)
+
+	var backup_path: String = str(item["path"])
+	var restore_btn := Button.new()
+	restore_btn.text = "Restore"
+	restore_btn.pressed.connect(_on_restore_backup_pressed.bind(backup_path, str(item["filename"])))
+	hbox.add_child(restore_btn)
+
+	var delete_btn := Button.new()
+	delete_btn.text = "Delete"
+	delete_btn.pressed.connect(_on_delete_backup_pressed.bind(backup_path, str(item["filename"])))
+	hbox.add_child(delete_btn)
+
+	return panel
+
+func _on_restore_backup_pressed(backup_path: String, filename: String) -> void:
+	_ask_confirm(
+		"Restore Backup",
+		"Restore '%s'? This will replace your current library and history." % filename,
+		func():
+			var res: Dictionary = LibraryBackupManager.restore_backup(Globals.novel_data, backup_path)
+			if res.get("ok", false):
+				Globals.save_info()
+				Globals.apply_display_settings()
+				_show_status("Restored %d novel(s) and %d chapter(s) from %s." % [
+					int(res.get("novels_imported", 0)),
+					int(res.get("chapters_imported", 0)),
+					filename,
+				])
+			else:
+				_show_status("Restore failed: %s" % str(res.get("error", "Unknown error")), true)
+	)
+
+func _on_delete_backup_pressed(backup_path: String, filename: String) -> void:
+	_ask_confirm(
+		"Delete Backup",
+		"Permanently delete backup '%s'?" % filename,
+		func():
+			var err: Error = LibraryBackupManager.delete_backup(backup_path)
+			if err == OK:
+				_show_status("Deleted backup %s." % filename)
+				_refresh_backups_list()
+			else:
+				_show_status("Failed to delete backup (error %d)." % err, true)
+	)
+
+func _ask_confirm(title_text: String, body_text: String, on_confirm: Callable) -> void:
+	_pending_confirm_action = on_confirm
+	confirm_dialog.title = title_text
+	confirm_dialog.dialog_text = body_text
+	confirm_dialog.popup_centered()
+
+func _on_confirm_action_dialog_confirmed() -> void:
+	if _pending_confirm_action.is_valid():
+		var cb: Callable = _pending_confirm_action
+		_pending_confirm_action = Callable()
+		cb.call()
+
+func _show_status(msg: String, is_error: bool = false) -> void:
+	if status_label:
+		status_label.text = msg
+		status_label.modulate = Color(0.95, 0.35, 0.38, 1.0) if is_error else Color(0.55, 0.92, 0.65, 1.0)
+		status_label.visible = not msg.is_empty()
+
+func _on_tab_container_tab_changed(tab: int) -> void:
+	if tab == get_index():
+		_refresh_backups_list()
+
 func _on_button_pressed() -> void:
 	Globals.save_info()
+	_show_status("Settings saved.")

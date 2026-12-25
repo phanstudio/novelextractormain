@@ -16,6 +16,9 @@ func _ready() -> void:
 	if voices.size() > 0:
 		voice_id = voices[0]
 	apply_display_settings()
+	var auto_res: Dictionary = LibraryBackupManager.check_and_run_auto_backup(novel_data)
+	if auto_res.get("ran", false) and auto_res.get("ok", false):
+		save_info()
 
 func _enter_tree() -> void:
 	novel_data = load_novel_save(save_path)

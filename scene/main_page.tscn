@@ -115,3 +115,4 @@ tab_container = NodePath("../../../TopSafeArea/TabContainer")
 [connection signal="tab_changed" from="VBoxContainer/TopSafeArea/TabContainer" to="VBoxContainer/TopSafeArea/TabContainer/Home" method="_on_tab_container_tab_changed"]
 [connection signal="tab_changed" from="VBoxContainer/TopSafeArea/TabContainer" to="VBoxContainer/TopSafeArea/TabContainer/History" method="_on_tab_container_tab_changed"]
 [connection signal="tab_changed" from="VBoxContainer/TopSafeArea/TabContainer" to="VBoxContainer/TopSafeArea/TabContainer/Browse" method="_on_tab_container_tab_changed"]
+[connection signal="tab_changed" from="VBoxContainer/TopSafeArea/TabContainer" to="VBoxContainer/TopSafeArea/TabContainer/Settings" method="_on_tab_container_tab_changed"]

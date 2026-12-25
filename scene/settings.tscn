@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://b7kuxbmh1bcmg"]
+[gd_scene load_steps=6 format=3 uid="uid://b7kuxbmh1bcmg"]
 
 [ext_resource type="Script" uid="uid://bnbkvutdh7cbv" path="res://scripts/settings.gd" id="1_ok4lx"]
 [ext_resource type="PackedScene" uid="uid://g6mjwrsvy0mi" path="res://scene/custom_components/option_dropdown.tscn" id="2_ok4lx"]
@@ -16,6 +16,9 @@ content_margin_top = 10.0
 content_margin_right = 10.0
 content_margin_bottom = 10.0
 bg_color = Color(0.176471, 0.192157, 0.258824, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_section"]
+font_size = 18
 
 [node name="Settings" type="Control"]
 layout_mode = 3
@@ -51,6 +54,13 @@ size_flags_horizontal = 3
 text = "Settings"
 horizontal_alignment = 1
 
+[node name="SettingsStatusLabel" type="Label" parent="MarginContainer/Main"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Main"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -64,8 +74,13 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_wp4xf")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer"]
 layout_mode = 2
-size_flags_horizontal = 4
-alignment = 1
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="DisplayHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Display"
+label_settings = SubResource("LabelSettings_section")
 
 [node name="WindowExpand" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer" instance=ExtResource("2_ok4lx")]
 unique_name_in_owner = true
@@ -97,6 +112,105 @@ text = "Immersive Mode:"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="HSeparator1" type="HSeparator" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="ExportImportHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Library Export & Import"
+label_settings = SubResource("LabelSettings_section")
+
+[node name="ExportButtons" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ExportZipButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ExportButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Export Full (.zip)"
+
+[node name="ExportJsonButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ExportButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Export List (.json)"
+
+[node name="ImportButtons" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ImportMergeButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImportButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Import (Merge)"
+
+[node name="ImportReplaceButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImportButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Import (Replace)"
+
+[node name="HSeparator2" type="HSeparator" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="BackupHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Backup & Restore"
+label_settings = SubResource("LabelSettings_section")
+
+[node name="AutoBackupRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/AutoBackupRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Auto-Backup:"
+
+[node name="AutoBackupOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/AutoBackupRow"]
+unique_name_in_owner = true
+layout_mode = 2
+item_count = 3
+popup/item_0/text = "Off"
+popup/item_0/id = 0
+popup/item_1/text = "Daily"
+popup/item_1/id = 1
+popup/item_2/text = "Weekly"
+popup/item_2/id = 2
+
+[node name="IncludeChaptersRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/IncludeChaptersRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Include Chapters in Backup:"
+
+[node name="IncludeChaptersToggle" type="CheckButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/IncludeChaptersRow"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+
+[node name="CreateBackupButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Create Backup Now"
+
+[node name="BackupsTitle" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Saved Backups:"
+
+[node name="BackupsList" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
 [node name="footer" type="HBoxContainer" parent="MarginContainer/Main"]
 layout_mode = 2
 alignment = 1
@@ -106,8 +220,38 @@ custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 text = "Save"
 
+[node name="ExportFileDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Export Library"
+size = Vector2i(500, 380)
+access = 2
+use_native_dialog = true
+
+[node name="ImportFileDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Import Library"
+file_mode = 0
+size = Vector2i(500, 380)
+access = 2
+filters = PackedStringArray("*.zip ; Library Full Archive", "*.json ; Library JSON")
+use_native_dialog = true
+
+[node name="ConfirmActionDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Confirm Action"
+
 [connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/WindowExpand" to="." method="_on_window_expand_item_selected"]
 [connection signal="toggled" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImmersiveModeRow/ImmersiveModeToggle" to="." method="_on_immersive_mode_toggled"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ExportButtons/ExportZipButton" to="." method="_on_export_zip_button_pressed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ExportButtons/ExportJsonButton" to="." method="_on_export_json_button_pressed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImportButtons/ImportMergeButton" to="." method="_on_import_merge_button_pressed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImportButtons/ImportReplaceButton" to="." method="_on_import_replace_button_pressed"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/AutoBackupRow/AutoBackupOption" to="." method="_on_auto_backup_option_item_selected"]
+[connection signal="toggled" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/IncludeChaptersRow/IncludeChaptersToggle" to="." method="_on_include_chapters_toggled"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/CreateBackupButton" to="." method="_on_create_backup_button_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/footer/Button" to="." method="_on_button_pressed"]
+[connection signal="file_selected" from="ExportFileDialog" to="." method="_on_export_file_selected"]
+[connection signal="file_selected" from="ImportFileDialog" to="." method="_on_import_file_selected"]
+[connection signal="confirmed" from="ConfirmActionDialog" to="." method="_on_confirm_action_dialog_confirmed"]
 
 [editable path="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/WindowExpand"]
