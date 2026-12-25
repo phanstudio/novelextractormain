@@ -44,8 +44,9 @@ func _ready() -> void:
 		if OS.has_feature("android"):
 			tts_model = AndriodTTSModel.new()
 			tts_model.chap_path_list = Array(chapter_list.map(func(element): return "chapter_%s.txt"%element), TYPE_STRING, "", null)
-			tts_model.chap_url = Globals.novel_data.novels[
-				Globals.selected_novel].chapters.values()[0].split("/chapter_")[0]
+			var chap_values := Globals.novel_data.novels[Globals.selected_novel].chapters.values()
+			if not chap_values.is_empty():
+				tts_model.chap_url = str(chap_values[0]).split("/chapter_")[0]
 		else:
 			tts_model = DefualtTTSModel.new()
 		tts_model.selected_chapter = Globals.selected_chapter
@@ -55,14 +56,15 @@ func _ready() -> void:
 		tts_model.playing_changed.connect(_on_playbuttton_changed)
 		add_child(tts_model)
 		load_novel()
-	if tts_model:
-		tts_model.stop() # change this
 	voice_id = Globals.voice_id
 
 func load_novel():
 	if Globals.selected_novel:
 		chapter_num.text = "Chapter %s"%(Globals.selected_chapter)
 		pos = chapter_list.find(Globals.selected_chapter)
+		if tts_model:
+			tts_model.selected_chapter = Globals.selected_chapter
+			tts_model.pos = max(pos, 0)
 		nextbutton.disabled = false if pos < chapter_list.size() - 1 else true
 		prevbutton.disabled = false if pos > 0 else true
 		var current_novel_data: NovelData = Globals.novel_data.novels[Globals.selected_novel]

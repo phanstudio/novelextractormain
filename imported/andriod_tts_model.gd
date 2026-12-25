@@ -13,17 +13,23 @@ var chap_url: String = ""
 func tts_load():
 	setup_media_notification()
 
+func _push_chapter_queue() -> void:
+	if media_notification_plugin and not chap_path_list.is_empty():
+		pos = chapter_list.find(selected_chapter)
+		if pos < 0:
+			pos = 0
+		media_notification_plugin.setChapterQueue(
+			chap_path_list,
+			chap_url,
+			pos,
+			chap_url + "/cover.jpg"
+		)
+
 func setup_media_notification():
 	if Engine.has_singleton(_plugin_name):
 		media_notification_plugin = Engine.get_singleton(_plugin_name)
 		print(media_notification_plugin)
-		pos = chapter_list.find(selected_chapter)
-		media_notification_plugin.setChapterQueue(
-			chap_path_list, 
-			chap_url,
-			pos,
-			chap_url+"/cover.jpg"
-		)
+		_push_chapter_queue()
 		media_notification_plugin.media_button_pressed.connect(_on_media_button_pressed)
 		media_notification_plugin.playback_state_changed.connect(_on_playback_state_changed)
 		media_notification_plugin.reading_progress_updated.connect(_on_reading_progress_updated)
@@ -93,8 +99,9 @@ func _on_play_toggled(toggled_on: bool) -> void:
 	is_playing = toggled_on
 	if media_notification_plugin:
 		if toggled_on:
+			_push_chapter_queue()
+			update_media_notification()
 			media_notification_plugin.playChapterQueue()
-			show_media_notification_if_playing()
 		else:
 			media_notification_plugin.stopQueue()
 			media_notification_plugin.hideMediaNotification()
