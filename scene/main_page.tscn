@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dw7u8gbcet84j" path="res://scene/custom_components/scripts/tab_body.gd" id="3_tcohb"]
 [ext_resource type="Script" uid="uid://b6u6aurto88b0" path="res://scripts/safe_area_margin.gd" id="4_safe"]
 [ext_resource type="PackedScene" uid="uid://bafvi73f0cb5t" path="res://scene/history.tscn" id="5_hist"]
+[ext_resource type="Script" path="res://scripts/main_page.gd" id="6_main_page"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_nvwqn"]
 
@@ -40,6 +41,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("6_main_page")
 
 [node name="Background" type="ColorRect" parent="." unique_id=901708622]
 layout_mode = 1

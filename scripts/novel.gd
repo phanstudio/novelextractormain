@@ -341,6 +341,15 @@ func _download_chapters(id: int): # might have an error
 	if !request_handeled:
 		send_post_request(current_novel, download_queue[0])
 
+func handle_back_request() -> void:
+	if cover_full_view and cover_full_view.visible:
+		cover_full_view.hide()
+		return
+	if customdownloadpopuup and customdownloadpopuup.visible:
+		customdownloadpopuup.hide()
+		return
+	on_prev_pressed()
+
 func on_prev_pressed():
 	super.on_prev_pressed()
 	Globals.selected_novel = ""

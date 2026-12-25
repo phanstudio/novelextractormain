@@ -29,3 +29,7 @@ func _ready() -> void:
 func set_current_tab(index:int):
 	tab_container.current_tab = index
 	current_tab = index
+	if index >= 0 and index < get_child_count():
+		var btn := get_child(index) as Button
+		if btn and not btn.button_pressed:
+			btn.set_pressed_no_signal(true)

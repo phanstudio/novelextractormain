@@ -188,6 +188,12 @@ func _on_autoplay_toggled(toggled_on: bool) -> void:
 	else:
 		autoplay.icon = AUDIO_WAVEFORM
 
+func handle_back_request() -> void:
+	if readsettings and readsettings.visible:
+		readsettings.hide()
+		return
+	on_prev_pressed()
+
 func on_prev_pressed():
 	#tts_model.stop()
 	super.on_prev_pressed()

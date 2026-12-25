@@ -12,6 +12,7 @@ var voice_id
 #var loaded: String
 
 func _ready() -> void:
+	get_tree().set_quit_on_go_back(false)
 	var voices = DisplayServer.tts_get_voices_for_language("en")
 	if voices.size() > 0:
 		voice_id = voices[0]
@@ -19,6 +20,14 @@ func _ready() -> void:
 	var auto_res: Dictionary = LibraryBackupManager.check_and_run_auto_backup(novel_data)
 	if auto_res.get("ran", false) and auto_res.get("ok", false):
 		save_info()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var scene := get_tree().current_scene
+		if scene and scene.has_method("handle_back_request"):
+			scene.handle_back_request()
+		elif scene is Page and not scene.prev_page.is_empty():
+			scene.on_prev_pressed()
 
 func _enter_tree() -> void:
 	novel_data = load_novel_save(save_path)
