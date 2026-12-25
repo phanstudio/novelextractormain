@@ -211,6 +211,52 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="HSeparator3" type="HSeparator" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="StorageHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Storage Management"
+label_settings = SubResource("LabelSettings_section")
+
+[node name="StorageSummaryLabel" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+modulate = Color(0.75, 0.78, 0.88, 1)
+layout_mode = 2
+text = "Downloads: 0 B  •  Backups: 0 B"
+autowrap_mode = 3
+
+[node name="ClearAllDownloadsButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Clear All Downloaded Chapters"
+
+[node name="StorageList" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HSeparator4" type="HSeparator" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="CloudSaveHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Cloud Save (Upcoming)"
+label_settings = SubResource("LabelSettings_section")
+
+[node name="CloudSaveDesc" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+modulate = Color(0.75, 0.78, 0.88, 1)
+layout_mode = 2
+text = "Automatic cloud sync for your library, reading progress, and history is coming in a future update."
+autowrap_mode = 3
+
+[node name="CloudSaveButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+disabled = true
+text = "Cloud Sync (Coming Soon)"
+
 [node name="footer" type="HBoxContainer" parent="MarginContainer/Main" unique_id=781829338]
 layout_mode = 2
 alignment = 1
@@ -249,6 +295,7 @@ title = "Confirm Action"
 [connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/AutoBackupRow/AutoBackupOption" to="." method="_on_auto_backup_option_item_selected"]
 [connection signal="toggled" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/IncludeChaptersRow/IncludeChaptersToggle" to="." method="_on_include_chapters_toggled"]
 [connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/CreateBackupButton" to="." method="_on_create_backup_button_pressed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ClearAllDownloadsButton" to="." method="_on_clear_all_downloads_button_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/footer/Button" to="." method="_on_button_pressed"]
 [connection signal="file_selected" from="ExportFileDialog" to="." method="_on_export_file_selected"]
 [connection signal="file_selected" from="ImportFileDialog" to="." method="_on_import_file_selected"]

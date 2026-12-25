@@ -50,15 +50,33 @@ func save_info() -> void:
 	save_novel_save(novel_data, save_path)
 
 func save_novel_save(save: NovelSave, path := "user://novelsave.tres"):
-	var err = ResourceSaver.save(save, path)
+	var tmp_path: String = path + ".tmp"
+	var bak_path: String = path + ".bak"
+	var err = ResourceSaver.save(save, tmp_path)
 	if err != OK:
 		push_error("Failed to save novel data: %s" % err)
+		return
+	var abs_path := ProjectSettings.globalize_path(path)
+	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
+	var abs_bak := ProjectSettings.globalize_path(bak_path)
+	if FileAccess.file_exists(path):
+		DirAccess.copy_absolute(abs_path, abs_bak)
+	var rename_err := DirAccess.rename_absolute(abs_tmp, abs_path)
+	if rename_err != OK:
+		# Fallback if rename across filesystem fails
+		DirAccess.copy_absolute(abs_tmp, abs_path)
+		DirAccess.remove_absolute(abs_tmp)
 
 func load_novel_save(path := "user://novelsave.tres") -> NovelSave:
-	var loaded: NovelSave
+	var loaded: NovelSave = null
 	if ResourceLoader.exists(path, "NovelSave"):
-		loaded = ResourceLoader.load(path, "NovelSave") as NovelSave
-	else:
+		loaded = ResourceLoader.load(path, "NovelSave", ResourceLoader.CACHE_MODE_IGNORE) as NovelSave
+	if loaded == null:
+		var bak_path: String = path + ".bak"
+		if ResourceLoader.exists(bak_path, "NovelSave"):
+			push_warning("Primary save missing or corrupted; recovering from backup: %s" % bak_path)
+			loaded = ResourceLoader.load(bak_path, "NovelSave", ResourceLoader.CACHE_MODE_IGNORE) as NovelSave
+	if loaded == null:
 		loaded = NovelSave.new()
 	return loaded
 

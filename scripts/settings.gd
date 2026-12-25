@@ -5,6 +5,9 @@ extends Page
 @onready var auto_backup_option: OptionButton = %AutoBackupOption
 @onready var include_chapters_toggle: CheckButton = %IncludeChaptersToggle
 @onready var backups_list: VBoxContainer = %BackupsList
+@onready var storage_summary_label: Label = %StorageSummaryLabel
+@onready var clear_all_downloads_btn: Button = %ClearAllDownloadsButton
+@onready var storage_list: VBoxContainer = %StorageList
 @onready var status_label: Label = %SettingsStatusLabel
 @onready var export_dialog: FileDialog = %ExportFileDialog
 @onready var import_dialog: FileDialog = %ImportFileDialog
@@ -28,6 +31,7 @@ func _ready() -> void:
 	include_chapters_toggle.set_pressed_no_signal(include_chaps)
 
 	_refresh_backups_list()
+	_refresh_storage_list()
 
 func _on_window_expand_item_selected(index: int) -> void:
 	get_window().content_scale_factor = window_expand.get_text_from_index(index).to_float()
@@ -242,6 +246,101 @@ func _show_status(msg: String, is_error: bool = false) -> void:
 func _on_tab_container_tab_changed(tab: int) -> void:
 	if tab == get_index():
 		_refresh_backups_list()
+		_refresh_storage_list()
+
+func _refresh_storage_list() -> void:
+	if not storage_list or not storage_summary_label:
+		return
+	for child in storage_list.get_children():
+		storage_list.remove_child(child)
+		child.queue_free()
+
+	var summary: Dictionary = LibraryBackupManager.get_storage_summary(Globals.novel_data)
+	var dl_bytes: int = int(summary.get("downloads_bytes", 0))
+	var bk_bytes: int = int(summary.get("backups_bytes", 0))
+	storage_summary_label.text = "Downloads: %s  •  Backups: %s  •  Total: %s" % [
+		LibraryBackupManager.format_size(dl_bytes),
+		LibraryBackupManager.format_size(bk_bytes),
+		LibraryBackupManager.format_size(dl_bytes + bk_bytes),
+	]
+
+	var novels: Array = summary.get("novels", [])
+	if clear_all_downloads_btn:
+		clear_all_downloads_btn.disabled = novels.is_empty()
+
+	if novels.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "No downloaded chapters stored."
+		empty_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+		storage_list.add_child(empty_lbl)
+		return
+
+	for item in novels:
+		storage_list.add_child(_build_storage_row(item))
+
+func _build_storage_row(item: Dictionary) -> Control:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.101961, 0.105882, 0.184314, 1)
+	style.content_margin_left = 10
+	style.content_margin_top = 6
+	style.content_margin_right = 10
+	style.content_margin_bottom = 6
+	style.corner_radius_top_left = 6
+	style.corner_radius_top_right = 6
+	style.corner_radius_bottom_right = 6
+	style.corner_radius_bottom_left = 6
+	panel.add_theme_stylebox_override("panel", style)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	panel.add_child(hbox)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_child(info)
+
+	var name_lbl := Label.new()
+	name_lbl.text = str(item["name"])
+	name_lbl.clip_text = true
+	info.add_child(name_lbl)
+
+	var meta_lbl := Label.new()
+	meta_lbl.text = "%d chapter(s)  •  %s" % [
+		int(item["chapter_count"]),
+		LibraryBackupManager.format_size(int(item["size_bytes"])),
+	]
+	meta_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+	info.add_child(meta_lbl)
+
+	var clear_btn := Button.new()
+	clear_btn.text = "Clear"
+	clear_btn.pressed.connect(_on_clear_novel_downloads_pressed.bind(str(item["key"]), str(item["name"])))
+	hbox.add_child(clear_btn)
+
+	return panel
+
+func _on_clear_novel_downloads_pressed(novel_key: String, novel_name: String) -> void:
+	_ask_confirm(
+		"Clear Downloads",
+		"Delete downloaded chapters for '%s'? Your library entry and reading progress will be kept." % novel_name,
+		func():
+			var count: int = LibraryBackupManager.clear_novel_downloads(Globals.novel_data, novel_key)
+			Globals.save_info()
+			_show_status("Cleared %d downloaded chapter(s) for %s." % [count, novel_name])
+			_refresh_storage_list()
+	)
+
+func _on_clear_all_downloads_button_pressed() -> void:
+	_ask_confirm(
+		"Clear All Downloads",
+		"Delete all downloaded chapters across your entire library? Your library entries and reading progress will be kept.",
+		func():
+			var count: int = LibraryBackupManager.clear_all_downloads(Globals.novel_data)
+			Globals.save_info()
+			_show_status("Cleared %d downloaded chapter(s)." % count)
+			_refresh_storage_list()
+	)
 
 func _on_button_pressed() -> void:
 	Globals.save_info()

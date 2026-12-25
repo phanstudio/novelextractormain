@@ -422,3 +422,73 @@ static func format_size(size_bytes: int) -> String:
 	if size_bytes < 1024 * 1024:
 		return "%.1f KB" % (float(size_bytes) / 1024.0)
 	return "%.2f MB" % (float(size_bytes) / (1024.0 * 1024.0))
+
+static func _file_size(path: String) -> int:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return 0
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return 0
+	var sz: int = f.get_length()
+	f.close()
+	return sz
+
+static func get_storage_summary(save: NovelSave) -> Dictionary:
+	var total_downloads_bytes: int = 0
+	var novel_items: Array[Dictionary] = []
+	if save != null:
+		for novel_key in save.novels.keys():
+			var nd: NovelData = save.novels[novel_key]
+			if nd == null:
+				continue
+			var bytes: int = 0
+			var chap_count: int = 0
+			for chap_num in nd.chapters.keys():
+				var cp: String = str(nd.chapters[chap_num])
+				var sz: int = _file_size(cp)
+				if sz > 0:
+					bytes += sz
+					chap_count += 1
+			var cover_bytes: int = _file_size(nd.image_path)
+			total_downloads_bytes += bytes + cover_bytes
+			if chap_count > 0 or bytes > 0:
+				novel_items.append({
+					"key": str(novel_key),
+					"name": nd.name if not nd.name.is_empty() else str(novel_key),
+					"chapter_count": chap_count,
+					"size_bytes": bytes,
+				})
+	novel_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["size_bytes"]) > int(b["size_bytes"])
+	)
+
+	var total_backups_bytes: int = 0
+	for b in list_backups():
+		total_backups_bytes += int(b.get("size_bytes", 0))
+
+	return {
+		"downloads_bytes": total_downloads_bytes,
+		"backups_bytes": total_backups_bytes,
+		"novels": novel_items,
+	}
+
+static func clear_novel_downloads(save: NovelSave, novel_key: String) -> int:
+	if save == null or not save.novels.has(novel_key):
+		return 0
+	var nd: NovelData = save.novels[novel_key]
+	var removed: int = 0
+	for chap_num in nd.chapters.keys():
+		var cp: String = str(nd.chapters[chap_num])
+		if not cp.is_empty() and FileAccess.file_exists(cp):
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(cp)) == OK:
+				removed += 1
+	nd.chapters.clear()
+	return removed
+
+static func clear_all_downloads(save: NovelSave) -> int:
+	if save == null:
+		return 0
+	var total_removed: int = 0
+	for novel_key in save.novels.keys():
+		total_removed += clear_novel_downloads(save, str(novel_key))
+	return total_removed
