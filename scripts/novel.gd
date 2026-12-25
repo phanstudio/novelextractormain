@@ -12,6 +12,8 @@ extends Page
 @onready var expand_button: Button = %ExpandButton
 @onready var novel_desc: Label = %NovelDesc
 @onready var novel_cover: TextureRect = %NovelCover
+@onready var cover_full_view: Control = %CoverFullView
+@onready var cover_full_image: TextureRect = %CoverFullImage
 @onready var novel_author: Label = %NovelAuthor
 @onready var novel_status: Label = %NovelStatus
 @onready var save_button: Button = %saveButton
@@ -81,6 +83,23 @@ func generate_content(nov_path:String, nov_name:String, chap_num:int, nov_desc:S
 
 func set_cover(img:Texture):
 	novel_cover.texture = img
+	if cover_full_image:
+		cover_full_image.texture = img
+
+func _on_novel_cover_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_open_cover_full_view()
+	elif event is InputEventScreenTouch and event.pressed:
+		_open_cover_full_view()
+
+func _open_cover_full_view() -> void:
+	if cover_full_view and cover_full_image and novel_cover and novel_cover.texture:
+		cover_full_image.texture = novel_cover.texture
+		cover_full_view.show()
+
+func _on_cover_full_view_close_pressed() -> void:
+	if cover_full_view:
+		cover_full_view.hide()
 
 func set_author_and_status(author:String="", status:String = ""): # the other one
 	if author:
