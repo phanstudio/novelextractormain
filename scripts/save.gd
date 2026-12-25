@@ -1,8 +1,35 @@
 extends Resource
 class_name NovelSave
 
+const MAX_HISTORY_ENTRIES: int = 200
+
 @export var novels: Dictionary[String, NovelData] = {} # novel path to the website -> NovelData
 @export var settings: Dictionary[String, Variant] = {}
+@export var history: Array[Dictionary] = []
+
+func record_history(novel_key: String, novel_name: String, chapter: int, timestamp: int = -1) -> void:
+	if novel_key.is_empty():
+		return
+	var ts: int = timestamp if timestamp >= 0 else int(Time.get_unix_time_from_system())
+	for i in range(history.size() - 1, -1, -1):
+		if str(history[i].get("novel_key", "")) == novel_key:
+			history.remove_at(i)
+	history.insert(0, {
+		"novel_key": novel_key,
+		"novel_name": novel_name if not novel_name.is_empty() else novel_key,
+		"chapter": chapter,
+		"timestamp": ts,
+	})
+	if history.size() > MAX_HISTORY_ENTRIES:
+		history.resize(MAX_HISTORY_ENTRIES)
+
+func remove_history_entry(novel_key: String) -> void:
+	for i in range(history.size() - 1, -1, -1):
+		if str(history[i].get("novel_key", "")) == novel_key:
+			history.remove_at(i)
+
+func clear_history() -> void:
+	history.clear()
 
 # if this breakes 
 func save_chapter_text(novel_data: NovelData, chapter: int, content: String, filename: String) -> void:

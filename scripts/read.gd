@@ -64,7 +64,13 @@ func load_novel():
 		pos = chapter_list.find(Globals.selected_chapter)
 		nextbutton.disabled = false if pos < chapter_list.size() - 1 else true
 		prevbutton.disabled = false if pos > 0 else true
-		Globals.novel_data.novels[Globals.selected_novel].current_chapter = Globals.selected_chapter
+		var current_novel_data: NovelData = Globals.novel_data.novels[Globals.selected_novel]
+		current_novel_data.current_chapter = Globals.selected_chapter
+		Globals.novel_data.record_history(
+			Globals.selected_novel,
+			current_novel_data.name,
+			Globals.selected_chapter
+		)
 		Globals.save_info()
 		var loaded_text:String = Globals.novel_data.load_chapter_text(Globals.novel_data.novels[Globals.selected_novel], Globals.selected_chapter)
 		tts_chunks = TextFormater.format_text(loaded_text)

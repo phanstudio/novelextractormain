@@ -171,7 +171,7 @@ func _on_save_button_pressed() -> void: # we need to delete the image at this po
 	control.interact_with_lib()
 
 func _on_tab_container_tab_changed(tab: int) -> void:
-	if tab != 1: # should we load it when we are here
+	if tab != get_index(): # should we load it when we are here
 		control.current_novel = ""
 
 func show_error(value:String= "Something went wrong"):
