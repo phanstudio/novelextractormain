@@ -60,7 +60,8 @@ func _ready() -> void:
 
 func load_novel():
 	if Globals.selected_novel:
-		chapter_num.text = "Chapter %s"%(Globals.selected_chapter)
+		var plugin_missing: bool = (tts_model is AndriodTTSModel) and tts_model.media_notification_plugin == null
+		chapter_num.text = "Chapter %s%s" % [Globals.selected_chapter, " (TTS plugin missing)" if plugin_missing else ""]
 		pos = chapter_list.find(Globals.selected_chapter)
 		if tts_model:
 			tts_model.selected_chapter = Globals.selected_chapter

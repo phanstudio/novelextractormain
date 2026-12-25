@@ -19,7 +19,7 @@ func _push_chapter_queue() -> void:
 		if pos < 0:
 			pos = 0
 		media_notification_plugin.setChapterQueue(
-			chap_path_list,
+			PackedStringArray(chap_path_list),
 			chap_url,
 			pos,
 			chap_url + "/cover.jpg"
@@ -75,14 +75,22 @@ func show_media_notification_if_playing():
 		update_media_notification()
 
 func next() -> void:
-	if media_notification_plugin and pos < chapter_list.size() - 1:
-		selected_chapter = chapter_list[pos + 1]
-		media_notification_plugin.nextChapter()
+	if pos < chapter_list.size() - 1:
+		pos += 1
+		selected_chapter = chapter_list[pos]
+		if media_notification_plugin:
+			media_notification_plugin.nextChapter()
+		else:
+			change_chapter.emit(pos)
 
 func prev() -> void:
-	if media_notification_plugin and pos > 0:
-		selected_chapter = chapter_list[pos - 1]
-		media_notification_plugin.previousChapter()
+	if pos > 0:
+		pos -= 1
+		selected_chapter = chapter_list[pos]
+		if media_notification_plugin:
+			media_notification_plugin.previousChapter()
+		else:
+			change_chapter.emit(pos)
 
 func stop() -> void: # cancel
 	if media_notification_plugin:

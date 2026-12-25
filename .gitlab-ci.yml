@@ -1,4 +1,4 @@
-image: barichello/godot-ci:4.6
+image: barichello/godot-ci:4.6.3
 
 # Cache imported assets between runs
 cache:
@@ -11,7 +11,7 @@ stages:
   - export
 
 variables:
-  GODOT_VERSION: "4.6"
+  GODOT_VERSION: "4.6.3"
   EXPORT_NAME: Novelextractor
   PROJECT_PATH: .
 

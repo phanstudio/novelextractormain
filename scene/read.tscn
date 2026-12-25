@@ -160,8 +160,12 @@ text = "Next"
 [node name="readsettings" parent="." unique_id=1663916137 node_paths=PackedStringArray("text_parent", "voice_parent") instance=ExtResource("6_u3p3h")]
 unique_name_in_owner = true
 visible = false
-layout_mode = 0
-anchors_preset = 0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 text_parent = NodePath("../MarginContainer/Chapters/body/ScrollContainer/MarginContainer/chapbody")
 voice_parent = NodePath("..")
 
