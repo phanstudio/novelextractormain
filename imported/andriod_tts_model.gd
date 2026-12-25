@@ -34,9 +34,31 @@ func setup_media_notification():
 		media_notification_plugin.playback_state_changed.connect(_on_playback_state_changed)
 		media_notification_plugin.reading_progress_updated.connect(_on_reading_progress_updated)
 		media_notification_plugin.chapter_changed.connect(_on_change_chapter)
+		apply_tts_settings()
 		update_media_notification()
 	else:
 		print("MediaStyle notification plugin not available")
+
+func apply_tts_settings() -> void:
+	if not media_notification_plugin or Globals == null or Globals.novel_data == null:
+		return
+	var s: Dictionary = Globals.novel_data.settings
+	if media_notification_plugin.has_method("setVoiceSettings"):
+		media_notification_plugin.setVoiceSettings(
+			str(s.get("tts_voice", "")),
+			float(s.get("tts_rate", 1.0)),
+			float(s.get("tts_pitch", 1.0))
+		)
+	if media_notification_plugin.has_method("setAudioVolumes"):
+		media_notification_plugin.setAudioVolumes(
+			float(s.get("tts_volume", 100)) / 100.0,
+			float(s.get("music_volume", 50)) / 100.0
+		)
+	if media_notification_plugin.has_method("setInterruptionBehavior"):
+		media_notification_plugin.setInterruptionBehavior(
+			str(s.get("interrupt_calls", "pause")),
+			str(s.get("interrupt_audio", "pause"))
+		)
 
 func _on_reading_progress_updated(main_chapter: int, total_chapters: int, current_chunk: int, total_chunks: int, is_queue_mode: bool, _chapter_title: String):
 	if is_queue_mode:

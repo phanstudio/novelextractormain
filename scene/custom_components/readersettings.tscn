@@ -1,21 +1,26 @@
-[gd_scene load_steps=7 format=3 uid="uid://ckqy0sbxpqs0e"]
+[gd_scene load_steps=8 format=3 uid="uid://ckqy0sbxpqs0e"]
 
 [ext_resource type="Script" uid="uid://dwmpo3fb27quv" path="res://scene/custom_components/scripts/readersettings.gd" id="1_13llo"]
-[ext_resource type="PackedScene" uid="uid://g6mjwrsvy0mi" path="res://scene/custom_components/option_dropdown.tscn" id="2_ydvxo"]
+[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="2_safe"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ydvxo"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rrk82"]
-bg_color = Color(0.165656, 0.165656, 0.165656, 0.537255)
+bg_color = Color(0.05, 0.06, 0.1, 0.65)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_647pc"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_13llo"]
-content_margin_left = 10.0
-content_margin_top = 10.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
 bg_color = Color(0.101961, 0.105882, 0.184314, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+
+[sub_resource type="LabelSettings" id="LabelSettings_sec"]
+font_size = 16
 
 [node name="settings" type="Control"]
 layout_mode = 3
@@ -45,60 +50,280 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 102.0
+offset_top = 90.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_13llo")
 
-[node name="ScrollContainer" type="ScrollContainer" parent="PanelContainer"]
+[node name="SafeMargin" type="MarginContainer" parent="PanelContainer"]
+layout_mode = 2
+script = ExtResource("2_safe")
+apply_top = false
+base_bottom = 6
+
+[node name="RootVBox" type="VBoxContainer" parent="PanelContainer/SafeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox"]
 layout_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/ScrollContainer"]
+[node name="Title" type="Label" parent="PanelContainer/SafeMargin/RootVBox/Header"]
 layout_mode = 2
-size_flags_horizontal = 6
+size_flags_horizontal = 3
+text = "Reading Settings"
+label_settings = SubResource("LabelSettings_sec")
+
+[node name="CloseButton" type="Button" parent="PanelContainer/SafeMargin/RootVBox/Header"]
+layout_mode = 2
+text = "Done"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="PanelContainer/SafeMargin/RootVBox"]
+layout_mode = 2
 size_flags_vertical = 3
-alignment = 1
+horizontal_scroll_mode = 0
 
-[node name="text_align" parent="PanelContainer/ScrollContainer/VBoxContainer" instance=ExtResource("2_ydvxo")]
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="VoiceSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+text = "Voice"
+label_settings = SubResource("LabelSettings_sec")
+
+[node name="VoiceRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Voice:"
+
+[node name="VoiceOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="Label" parent="PanelContainer/ScrollContainer/VBoxContainer/text_align" index="0"]
-text = "Text align"
+[node name="SpeedRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="OptionButton" parent="PanelContainer/ScrollContainer/VBoxContainer/text_align" index="1"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Speed:"
+
+[node name="SpeedSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 2.5
+step = 0.1
+value = 1.0
+
+[node name="SpeedValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "1.0x"
+horizontal_alignment = 2
+
+[node name="PitchRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Pitch:"
+
+[node name="PitchSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="PitchValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "1.0"
+horizontal_alignment = 2
+
+[node name="SampleButton" type="Button" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Play Voice Sample"
+
+[node name="Sep1" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="SoundSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+text = "Sound (Phone buttons control Master)"
+label_settings = SubResource("LabelSettings_sec")
+
+[node name="TtsVolRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "Reading Vol:"
+
+[node name="TtsVolSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="TtsVolValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="MusicVolRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "Music Vol:"
+
+[node name="MusicVolSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 5.0
+value = 50.0
+
+[node name="MusicVolValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "50%"
+horizontal_alignment = 2
+
+[node name="Sep2" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="InterruptSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+text = "Interruptions"
+label_settings = SubResource("LabelSettings_sec")
+
+[node name="CallRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "On Phone Call:"
+
+[node name="CallInterruptOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Pause"
+popup/item_0/id = 0
+popup/item_1/text = "Lower Volume"
+popup/item_1/id = 1
+popup/item_2/text = "Keep Reading"
+popup/item_2/id = 2
+
+[node name="AudioRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "On Other Music/Audio:"
+
+[node name="AudioInterruptOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Pause"
+popup/item_0/id = 0
+popup/item_1/text = "Lower Volume"
+popup/item_1/id = 1
+popup/item_2/text = "Keep Reading"
+popup/item_2/id = 2
+
+[node name="Sep3" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="TextSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+text = "Text"
+label_settings = SubResource("LabelSettings_sec")
+
+[node name="AlignRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Text Alignment:"
+
+[node name="AlignOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow"]
+unique_name_in_owner = true
+layout_mode = 2
 selected = 0
 item_count = 4
 popup/item_0/text = "left"
-popup/item_1/text = "right"
-popup/item_2/text = "fill"
+popup/item_0/id = 0
+popup/item_1/text = "center"
+popup/item_1/id = 1
+popup/item_2/text = "right"
 popup/item_2/id = 2
-popup/item_3/text = "center"
+popup/item_3/text = "fill"
 popup/item_3/id = 3
 
-[node name="voices" parent="PanelContainer/ScrollContainer/VBoxContainer" instance=ExtResource("2_ydvxo")]
+[node name="SkipRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Skip Last Few:"
+
+[node name="SkipOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow"]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="Label" parent="PanelContainer/ScrollContainer/VBoxContainer/voices" index="0"]
-text = "Voices"
-
-[node name="OptionButton" parent="PanelContainer/ScrollContainer/VBoxContainer/voices" index="1"]
-selected = -1
-item_count = 0
-
-[node name="skiplastfew" parent="PanelContainer/ScrollContainer/VBoxContainer" instance=ExtResource("2_ydvxo")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Label" parent="PanelContainer/ScrollContainer/VBoxContainer/skiplastfew" index="0"]
-text = "Skip last few chapters"
-
-[node name="OptionButton" parent="PanelContainer/ScrollContainer/VBoxContainer/skiplastfew" index="1"]
 selected = 0
 item_count = 5
 popup/item_0/text = "0"
+popup/item_0/id = 0
 popup/item_1/text = "-1"
+popup/item_1/id = 1
 popup/item_2/text = "-2"
 popup/item_2/id = 2
 popup/item_3/text = "-3"
@@ -107,10 +332,14 @@ popup/item_4/text = "-4"
 popup/item_4/id = 4
 
 [connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
-[connection signal="item_selected" from="PanelContainer/ScrollContainer/VBoxContainer/text_align" to="." method="_on_text_align_item_selected"]
-[connection signal="item_selected" from="PanelContainer/ScrollContainer/VBoxContainer/voices" to="." method="_on_voices_item_selected"]
-[connection signal="item_selected" from="PanelContainer/ScrollContainer/VBoxContainer/skiplastfew" to="." method="_on_skiplastfew_item_selected"]
-
-[editable path="PanelContainer/ScrollContainer/VBoxContainer/text_align"]
-[editable path="PanelContainer/ScrollContainer/VBoxContainer/voices"]
-[editable path="PanelContainer/ScrollContainer/VBoxContainer/skiplastfew"]
+[connection signal="pressed" from="PanelContainer/SafeMargin/RootVBox/Header/CloseButton" to="." method="_on_button_pressed"]
+[connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow/VoiceOption" to="." method="_on_voices_item_selected"]
+[connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow/SpeedSlider" to="." method="_on_speed_changed"]
+[connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow/PitchSlider" to="." method="_on_pitch_changed"]
+[connection signal="pressed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SampleButton" to="." method="_on_sample_pressed"]
+[connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow/TtsVolSlider" to="." method="_on_tts_vol_changed"]
+[connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow/MusicVolSlider" to="." method="_on_music_vol_changed"]
+[connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow/CallInterruptOption" to="." method="_on_call_interrupt_selected"]
+[connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow/AudioInterruptOption" to="." method="_on_audio_interrupt_selected"]
+[connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow/AlignOption" to="." method="_on_text_align_item_selected"]
+[connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow/SkipOption" to="." method="_on_skiplastfew_item_selected"]
