@@ -70,7 +70,10 @@ jobs:
           if [ -f "$TEMPLATE_ZIP" ]; then
             mkdir -v -p "$PROJECT_PATH/android/build"
             unzip -q -o "$TEMPLATE_ZIP" -d "$PROJECT_PATH/android/build"
+            printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/.build_version"
+            printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/build/.build_version"
             touch "$PROJECT_PATH/android/build/.gdignore"
+            if [ -f "$PROJECT_PATH/android/build/gradlew" ]; then chmod +x "$PROJECT_PATH/android/build/gradlew"; fi
           fi
       - name: Import Assets
         run: |

@@ -32,7 +32,15 @@ android_debug:
   stage: export
   script:
     - TEMPLATE_ZIP="/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"
-    - if [ -f "$TEMPLATE_ZIP" ]; then mkdir -v -p "$PROJECT_PATH/android/build" && unzip -q -o "$TEMPLATE_ZIP" -d "$PROJECT_PATH/android/build" && touch "$PROJECT_PATH/android/build/.gdignore"; fi
+    - |
+      if [ -f "$TEMPLATE_ZIP" ]; then
+        mkdir -v -p "$PROJECT_PATH/android/build"
+        unzip -q -o "$TEMPLATE_ZIP" -d "$PROJECT_PATH/android/build"
+        printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/.build_version"
+        printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/build/.build_version"
+        touch "$PROJECT_PATH/android/build/.gdignore"
+        if [ -f "$PROJECT_PATH/android/build/gradlew" ]; then chmod +x "$PROJECT_PATH/android/build/gradlew"; fi
+      fi
     - mkdir -v -p build/android
     - EXPORT_DIR="$(readlink -f build)"
     - cd $PROJECT_PATH
