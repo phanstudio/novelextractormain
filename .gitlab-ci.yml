@@ -1,0 +1,56 @@
+image: barichello/godot-ci:4.6
+
+# Cache imported assets between runs
+cache:
+  key: import-assets
+  paths:
+    - .godot/imported/
+
+stages:
+  - import-assets
+  - export
+
+variables:
+  GODOT_VERSION: "4.6"
+  EXPORT_NAME: Novelextractor
+  PROJECT_PATH: .
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+# Open the editor to import assets in case the cache was empty or outdated
+import-assets:
+  stage: import-assets
+  script:
+    - cd $PROJECT_PATH
+    - godot --headless --verbose --editor --quit
+
+# Android Debug Job (extracts Gradle build template for Android plugins and uses generated debug.keystore)
+android_debug:
+  stage: export
+  script:
+    - TEMPLATE_ZIP="/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"
+    - if [ -f "$TEMPLATE_ZIP" ]; then mkdir -v -p "$PROJECT_PATH/android/build" && unzip -q -o "$TEMPLATE_ZIP" -d "$PROJECT_PATH/android/build" && touch "$PROJECT_PATH/android/build/.gdignore"; fi
+    - mkdir -v -p build/android
+    - EXPORT_DIR="$(readlink -f build)"
+    - cd $PROJECT_PATH
+    - godot --headless --verbose --export-debug "Android" "$EXPORT_DIR/android/$EXPORT_NAME-debug.apk"
+  artifacts:
+    name: $EXPORT_NAME-$CI_JOB_NAME
+    paths:
+      - build/android
+
+# Windows Desktop Release Job
+windows_release:
+  stage: export
+  script:
+    - mkdir -v -p build/windows
+    - EXPORT_DIR="$(readlink -f build)"
+    - cd $PROJECT_PATH
+    - godot --headless --verbose --export-release "Windows Desktop" "$EXPORT_DIR/windows/$EXPORT_NAME.exe"
+  artifacts:
+    name: $EXPORT_NAME-$CI_JOB_NAME
+    paths:
+      - build/windows
