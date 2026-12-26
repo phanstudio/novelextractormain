@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://bfj65qians1eg"]
+[gd_scene format=3 uid="uid://bfj65qians1eg"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hwfxb"]
 bg_color = Color(0.176471, 0.192157, 0.258824, 1)
@@ -14,26 +14,26 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
-[node name="build" type="VBoxContainer"]
+[node name="build" type="VBoxContainer" unique_id=710085066]
 custom_minimum_size = Vector2(140, 200)
 mouse_filter = 2
 
-[node name="ColorRect" type="Panel" parent="."]
+[node name="ColorRect" type="Panel" parent="." unique_id=1478245034]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_hwfxb")
 
-[node name="HBoxContainer" type="HBoxContainer" parent="."]
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=298249511]
 layout_mode = 2
 
-[node name="ColorRect2" type="Panel" parent="HBoxContainer"]
+[node name="ColorRect2" type="Panel" parent="HBoxContainer" unique_id=1191156739]
 custom_minimum_size = Vector2(0, 23)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 2.55
 theme_override_styles/panel = SubResource("StyleBoxFlat_5nki8")
 
-[node name="ColorRect3" type="Panel" parent="HBoxContainer"]
+[node name="ColorRect3" type="Panel" parent="HBoxContainer" unique_id=97492693]
 custom_minimum_size = Vector2(0, 23)
 layout_mode = 2
 size_flags_horizontal = 3

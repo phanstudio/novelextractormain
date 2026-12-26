@@ -1,14 +1,14 @@
-[gd_scene load_steps=8 format=3 uid="uid://ckqy0sbxpqs0e"]
+[gd_scene format=3 uid="uid://ckqy0sbxpqs0e"]
 
 [ext_resource type="Script" uid="uid://dwmpo3fb27quv" path="res://scene/custom_components/scripts/readersettings.gd" id="1_13llo"]
-[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="2_safe"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ydvxo"]
+[ext_resource type="Script" uid="uid://b6u6aurto88b0" path="res://scripts/safe_area_margin.gd" id="2_safe"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rrk82"]
 bg_color = Color(0.05, 0.06, 0.1, 0.65)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_647pc"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ydvxo"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_13llo"]
 content_margin_left = 16.0
@@ -20,9 +20,8 @@ corner_radius_top_left = 16
 corner_radius_top_right = 16
 
 [sub_resource type="LabelSettings" id="LabelSettings_sec"]
-font_size = 16
 
-[node name="settings" type="Control"]
+[node name="settings" type="Control" unique_id=938294117]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,21 +30,21 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_13llo")
 
-[node name="Button" type="Button" parent="."]
+[node name="Button" type="Button" parent="." unique_id=1035766896]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/focus = SubResource("StyleBoxEmpty_ydvxo")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_rrk82")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rrk82")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_647pc")
 theme_override_styles/normal = SubResource("StyleBoxFlat_rrk82")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_647pc")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rrk82")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_rrk82")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ydvxo")
 action_mode = 0
 
-[node name="PanelContainer" type="PanelContainer" parent="."]
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=28498536]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -55,70 +54,70 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_13llo")
 
-[node name="SafeMargin" type="MarginContainer" parent="PanelContainer"]
+[node name="SafeMargin" type="MarginContainer" parent="PanelContainer" unique_id=313527133]
 layout_mode = 2
 script = ExtResource("2_safe")
 apply_top = false
 base_bottom = 6
 
-[node name="RootVBox" type="VBoxContainer" parent="PanelContainer/SafeMargin"]
+[node name="RootVBox" type="VBoxContainer" parent="PanelContainer/SafeMargin" unique_id=1633176522]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Header" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox"]
+[node name="Header" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox" unique_id=1233372338]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="PanelContainer/SafeMargin/RootVBox/Header"]
+[node name="Title" type="Label" parent="PanelContainer/SafeMargin/RootVBox/Header" unique_id=991177296]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Reading Settings"
 label_settings = SubResource("LabelSettings_sec")
 
-[node name="CloseButton" type="Button" parent="PanelContainer/SafeMargin/RootVBox/Header"]
+[node name="CloseButton" type="Button" parent="PanelContainer/SafeMargin/RootVBox/Header" unique_id=64361446]
 layout_mode = 2
 text = "Done"
 
-[node name="ScrollContainer" type="ScrollContainer" parent="PanelContainer/SafeMargin/RootVBox"]
+[node name="ScrollContainer" type="ScrollContainer" parent="PanelContainer/SafeMargin/RootVBox" unique_id=1349081829]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer" unique_id=983608233]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="VoiceSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="VoiceSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1966036791]
 layout_mode = 2
 text = "Voice"
 label_settings = SubResource("LabelSettings_sec")
 
-[node name="VoiceRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="VoiceRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1949344812]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow" unique_id=889744272]
 custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 text = "Voice:"
 
-[node name="VoiceOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow"]
+[node name="VoiceOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/VoiceRow" unique_id=1719527905]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-clip_text = true
 text_overrun_behavior = 3
+clip_text = true
 
-[node name="SpeedRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="SpeedRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=2064719576]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow" unique_id=1019110216]
 custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 text = "Speed:"
 
-[node name="SpeedSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow"]
+[node name="SpeedSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow" unique_id=2010279200]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -128,23 +127,23 @@ max_value = 2.5
 step = 0.1
 value = 1.0
 
-[node name="SpeedValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow"]
+[node name="SpeedValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SpeedRow" unique_id=414664822]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "1.0x"
 horizontal_alignment = 2
 
-[node name="PitchRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="PitchRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1639661144]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow" unique_id=1335390794]
 custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 text = "Pitch:"
 
-[node name="PitchSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow"]
+[node name="PitchSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow" unique_id=1607883804]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -154,70 +153,69 @@ max_value = 2.0
 step = 0.1
 value = 1.0
 
-[node name="PitchValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow"]
+[node name="PitchValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow" unique_id=863768638]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "1.0"
 horizontal_alignment = 2
 
-[node name="SampleButton" type="Button" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="SampleButton" type="Button" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=680594791]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 text = "Play Voice Sample"
 
-[node name="Sep1" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="Sep1" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1367277534]
 layout_mode = 2
 
-[node name="SoundSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="SoundSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1243812589]
 layout_mode = 2
 text = "Sound (Phone buttons control Master)"
 label_settings = SubResource("LabelSettings_sec")
 
-[node name="TtsVolRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="TtsVolRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1893550860]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow" unique_id=1057266322]
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "Reading Vol:"
 
-[node name="TtsVolSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow"]
+[node name="TtsVolSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow" unique_id=925290918]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-max_value = 100.0
 step = 5.0
 value = 100.0
 
-[node name="TtsVolValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow"]
+[node name="TtsVolValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow" unique_id=148946331]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="Sep2" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="Sep2" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1685838575]
 layout_mode = 2
 
-[node name="InterruptSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="InterruptSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1267846189]
 layout_mode = 2
 text = "Interruptions"
 label_settings = SubResource("LabelSettings_sec")
 
-[node name="CallRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="CallRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=984333574]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow" unique_id=115350309]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "On Phone Call:"
 
-[node name="CallInterruptOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow"]
+[node name="CallInterruptOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow" unique_id=381831480]
 unique_name_in_owner = true
 layout_mode = 2
 selected = 0
@@ -229,16 +227,16 @@ popup/item_1/id = 1
 popup/item_2/text = "Keep Reading"
 popup/item_2/id = 2
 
-[node name="AudioRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="AudioRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=971363990]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow" unique_id=813372464]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "On Other Music/Audio:"
 
-[node name="AudioInterruptOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow"]
+[node name="AudioInterruptOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow" unique_id=1132078121]
 unique_name_in_owner = true
 layout_mode = 2
 selected = 0
@@ -250,24 +248,24 @@ popup/item_1/id = 1
 popup/item_2/text = "Keep Reading"
 popup/item_2/id = 2
 
-[node name="Sep3" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="Sep3" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1175314041]
 layout_mode = 2
 
-[node name="TextSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="TextSection" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=753820245]
 layout_mode = 2
 text = "Text"
 label_settings = SubResource("LabelSettings_sec")
 
-[node name="AlignRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="AlignRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=2080461731]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow" unique_id=2097671390]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Text Alignment:"
 
-[node name="AlignOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow"]
+[node name="AlignOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow" unique_id=659192016]
 unique_name_in_owner = true
 layout_mode = 2
 selected = 0
@@ -281,16 +279,16 @@ popup/item_2/id = 2
 popup/item_3/text = "fill"
 popup/item_3/id = 3
 
-[node name="SkipRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
+[node name="SkipRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer" unique_id=1476328051]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow"]
+[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow" unique_id=1104223172]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Skip Last Few:"
 
-[node name="SkipOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow"]
+[node name="SkipOption" type="OptionButton" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SkipRow" unique_id=2063998642]
 unique_name_in_owner = true
 layout_mode = 2
 selected = 0

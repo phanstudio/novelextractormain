@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://dvhi8d6p5cw87"]
+[gd_scene format=3 uid="uid://dvhi8d6p5cw87"]
 
 [ext_resource type="Texture2D" uid="uid://qexqob8efdwo" path="res://assets/svg/Leonardo_Phoenix_10_Create_an_eyecatching_splash_loading_scree_3.jpg" id="1_6i8bi"]
 [ext_resource type="Script" uid="uid://bd2gfsiylx13t" path="res://scene/custom_components/scripts/novel_container.gd" id="1_gpd6b"]
@@ -12,7 +12,7 @@ corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_14ekt"]
 
-[node name="MarginContainer" type="MarginContainer"]
+[node name="MarginContainer" type="MarginContainer" unique_id=2002564881]
 offset_right = 130.0
 offset_bottom = 231.0
 mouse_filter = 2
@@ -22,17 +22,17 @@ theme_override_constants/margin_right = 5
 theme_override_constants/margin_bottom = 5
 script = ExtResource("1_gpd6b")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1157867198]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="PanelContainer" type="PanelContainer" parent="VBoxContainer"]
+[node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=207634919]
 clip_children = 1
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_gpd6b")
 
-[node name="TextureRect" type="TextureRect" parent="VBoxContainer/PanelContainer"]
+[node name="TextureRect" type="TextureRect" parent="VBoxContainer/PanelContainer" unique_id=1030206972]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 167)
 layout_mode = 2
@@ -41,7 +41,7 @@ mouse_filter = 2
 texture = ExtResource("1_6i8bi")
 expand_mode = 1
 
-[node name="Label" type="Label" parent="VBoxContainer"]
+[node name="Label" type="Label" parent="VBoxContainer" unique_id=2124043427]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 42)
 layout_mode = 2
@@ -49,7 +49,7 @@ text = "nice novelnnnnnn"
 autowrap_mode = 3
 max_lines_visible = 2
 
-[node name="ProgressLabel" type="Label" parent="VBoxContainer"]
+[node name="ProgressLabel" type="Label" parent="VBoxContainer" unique_id=2124767476]
 unique_name_in_owner = true
 visible = false
 modulate = Color(0.7, 0.76, 0.9, 1)
@@ -58,14 +58,14 @@ theme_override_font_sizes/font_size = 11
 text = "Read 0 / 0"
 clip_text = true
 
-[node name="Control" type="Control" parent="."]
+[node name="Control" type="Control" parent="." unique_id=521725637]
 show_behind_parent = true
 layout_mode = 2
 mouse_filter = 2
 metadata/_edit_lock_ = true
 metadata/_edit_group_ = true
 
-[node name="NovelContainer" type="Button" parent="Control"]
+[node name="NovelContainer" type="Button" parent="Control" unique_id=1953748638]
 unique_name_in_owner = true
 show_behind_parent = true
 layout_mode = 1
@@ -85,5 +85,5 @@ expand_icon = true
 script = ExtResource("3_14ekt")
 metadata/_custom_type_script = "uid://bsibbsaff6g7i"
 
-[node name="HTTPRequest" type="HTTPRequest" parent="Control/NovelContainer"]
+[node name="HTTPRequest" type="HTTPRequest" parent="Control/NovelContainer" unique_id=1296465550]
 unique_name_in_owner = true

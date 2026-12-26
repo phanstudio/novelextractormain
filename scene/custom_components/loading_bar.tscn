@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://bvl0ko8a6aeu1"]
+[gd_scene format=3 uid="uid://bvl0ko8a6aeu1"]
 
 [ext_resource type="PackedScene" uid="uid://bfj65qians1eg" path="res://scene/custom_components/build.tscn" id="1_1iv28"]
 
@@ -39,12 +39,12 @@ _data = {
 &"load": SubResource("Animation_55mb8")
 }
 
-[node name="loading_bar" type="Control"]
+[node name="loading_bar" type="Control" unique_id=321160648]
 clip_contents = true
 layout_mode = 3
 anchors_preset = 0
 
-[node name="novel_holder" type="HFlowContainer" parent="."]
+[node name="novel_holder" type="HFlowContainer" parent="." unique_id=264965549]
 clip_contents = true
 layout_mode = 1
 anchors_preset = 10
@@ -57,72 +57,70 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 19
 alignment = 1
 
-[node name="build" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build" parent="novel_holder" unique_id=895012369 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build2" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build2" parent="novel_holder" unique_id=519752367 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build3" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build3" parent="novel_holder" unique_id=595396931 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build4" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build4" parent="novel_holder" unique_id=1623198571 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build5" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build5" parent="novel_holder" unique_id=1878420671 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build6" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build6" parent="novel_holder" unique_id=1235982127 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build7" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build7" parent="novel_holder" unique_id=456721732 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build8" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build8" parent="novel_holder" unique_id=1327797453 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build9" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build9" parent="novel_holder" unique_id=1953535043 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build10" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build10" parent="novel_holder" unique_id=1655368053 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build11" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build11" parent="novel_holder" unique_id=2025365617 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build12" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build12" parent="novel_holder" unique_id=1610764295 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build13" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build13" parent="novel_holder" unique_id=451790535 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build14" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build14" parent="novel_holder" unique_id=1834400976 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build15" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build15" parent="novel_holder" unique_id=1715994700 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build16" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build16" parent="novel_holder" unique_id=1743712929 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build17" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build17" parent="novel_holder" unique_id=92852447 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build18" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build18" parent="novel_holder" unique_id=1579841662 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build19" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build19" parent="novel_holder" unique_id=35552435 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build20" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build20" parent="novel_holder" unique_id=1064390042 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="build21" parent="novel_holder" instance=ExtResource("1_1iv28")]
+[node name="build21" parent="novel_holder" unique_id=2043861943 instance=ExtResource("1_1iv28")]
 layout_mode = 2
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1728973017]
 root_node = NodePath("../../../../..")
-libraries = {
-&"": SubResource("AnimationLibrary_gh6go")
-}
-autoplay = "load"
+libraries/ = SubResource("AnimationLibrary_gh6go")
+autoplay = &"load"

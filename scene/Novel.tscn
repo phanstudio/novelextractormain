@@ -1,7 +1,6 @@
-[gd_scene load_steps=24 format=3 uid="uid://yy2bc4x6ej2v"]
+[gd_scene format=3 uid="uid://yy2bc4x6ej2v"]
 
 [ext_resource type="Script" uid="uid://x0umafx8x0e6" path="res://scripts/novel.gd" id="1_rhcgk"]
-[ext_resource type="Script" path="res://scripts/safe_area_margin.gd" id="11_safe"]
 [ext_resource type="Texture2D" uid="uid://bixxklrhp20xv" path="res://assets/svg/arrow-big-left-dash.svg" id="2_5t18o"]
 [ext_resource type="Texture2D" uid="uid://crmavh55epsaw" path="res://assets/svg/arrow-down-to-line.svg" id="3_yk7lt"]
 [ext_resource type="Texture2D" uid="uid://tvhl7jwl7b7n" path="res://assets/svg/refresh-cw.svg" id="4_wq1qs"]
@@ -11,11 +10,23 @@
 [ext_resource type="Texture2D" uid="uid://qexqob8efdwo" path="res://assets/svg/Leonardo_Phoenix_10_Create_an_eyecatching_splash_loading_scree_3.jpg" id="5_wq1qs"]
 [ext_resource type="Texture2D" uid="uid://cfkdsgfpnv8wn" path="res://assets/svg/circle-play.svg" id="6_3oiyq"]
 [ext_resource type="Texture2D" uid="uid://bsokmx6rss0m4" path="res://assets/svg/list-filter.svg" id="6_5twmx"]
+[ext_resource type="Script" uid="uid://b6u6aurto88b0" path="res://scripts/safe_area_margin.gd" id="11_safe"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_8ub0v"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_wq1qs"]
 font_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rhcgk"]
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.901961, 0.223529, 0.27451, 1)
+corner_radius_top_left = 50
+corner_radius_top_right = 50
+corner_radius_bottom_right = 50
+corner_radius_bottom_left = 50
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wraff"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rowyq"]
 content_margin_top = 5.0
@@ -26,17 +37,6 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-corner_radius_top_left = 50
-corner_radius_top_right = 50
-corner_radius_bottom_right = 50
-corner_radius_bottom_left = 50
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wraff"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rhcgk"]
-content_margin_top = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.901961, 0.223529, 0.27451, 1)
 corner_radius_top_left = 50
 corner_radius_top_right = 50
 corner_radius_bottom_right = 50
@@ -129,7 +129,7 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
-[node name="Control" type="Control" node_paths=PackedStringArray("prev_button")]
+[node name="Control" type="Control" unique_id=1846416979 node_paths=PackedStringArray("prev_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -141,13 +141,13 @@ next_page = "uid://dliwbupvuedto"
 prev_page = "uid://flu6c3mv3dem"
 prev_button = NodePath("MarginContainer/Novel/title/close")
 
-[node name="HTTPRequest" type="HTTPRequest" parent="."]
+[node name="HTTPRequest" type="HTTPRequest" parent="." unique_id=1116369359]
 unique_name_in_owner = true
 
-[node name="updateRequest" type="HTTPRequest" parent="."]
+[node name="updateRequest" type="HTTPRequest" parent="." unique_id=93877974]
 unique_name_in_owner = true
 
-[node name="ColorRect" type="ColorRect" parent="."]
+[node name="ColorRect" type="ColorRect" parent="." unique_id=685459932]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -157,7 +157,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.101961, 0.105882, 0.184314, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=928211470]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -174,20 +174,20 @@ base_top = 20
 base_right = 20
 base_bottom = 20
 
-[node name="Novel" type="VBoxContainer" parent="MarginContainer"]
+[node name="Novel" type="VBoxContainer" parent="MarginContainer" unique_id=1787545112]
 layout_mode = 2
 
-[node name="title" type="HBoxContainer" parent="MarginContainer/Novel"]
+[node name="title" type="HBoxContainer" parent="MarginContainer/Novel" unique_id=274339406]
 layout_mode = 2
 
-[node name="close" type="Button" parent="MarginContainer/Novel/title"]
+[node name="close" type="Button" parent="MarginContainer/Novel/title" unique_id=997180185]
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 2
 size_flags_horizontal = 2
 icon = ExtResource("2_5t18o")
 flat = true
 
-[node name="downloadbutton" type="MenuButton" parent="MarginContainer/Novel/title"]
+[node name="downloadbutton" type="MenuButton" parent="MarginContainer/Novel/title" unique_id=1027007119]
 unique_name_in_owner = true
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 2
@@ -204,7 +204,7 @@ popup/item_3/id = 4
 popup/item_4/text = "Delete Downloads"
 popup/item_4/id = 2
 
-[node name="updatetoggle" type="Button" parent="MarginContainer/Novel/title"]
+[node name="updatetoggle" type="Button" parent="MarginContainer/Novel/title" unique_id=1231500490]
 unique_name_in_owner = true
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 2
@@ -212,19 +212,19 @@ toggle_mode = true
 icon = ExtResource("4_wq1qs")
 flat = true
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Novel"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Novel" unique_id=1778311967]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="body" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer"]
+[node name="body" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer" unique_id=125227246]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="hero" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body"]
+[node name="hero" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=1073234762]
 layout_mode = 2
 
-[node name="NovelCover" type="TextureRect" parent="MarginContainer/Novel/ScrollContainer/body/hero"]
+[node name="NovelCover" type="TextureRect" parent="MarginContainer/Novel/ScrollContainer/body/hero" unique_id=969419040]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 200)
 layout_mode = 2
@@ -233,12 +233,12 @@ mouse_default_cursor_shape = 2
 texture = ExtResource("5_wq1qs")
 expand_mode = 1
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body/hero"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body/hero" unique_id=689769970]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="NovelName" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/hero/VBoxContainer"]
+[node name="NovelName" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/hero/VBoxContainer" unique_id=1270793385]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
@@ -247,7 +247,7 @@ text = "Novel name"
 label_settings = SubResource("LabelSettings_wq1qs")
 autowrap_mode = 3
 
-[node name="NovelAuthor" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/hero/VBoxContainer"]
+[node name="NovelAuthor" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/hero/VBoxContainer" unique_id=216683882]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
@@ -255,7 +255,7 @@ size_flags_horizontal = 3
 text = "Novel author"
 autowrap_mode = 3
 
-[node name="NovelStatus" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/hero/VBoxContainer"]
+[node name="NovelStatus" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/hero/VBoxContainer" unique_id=1983732931]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
@@ -263,11 +263,11 @@ size_flags_horizontal = 3
 text = "Ongoing"
 autowrap_mode = 3
 
-[node name="actions" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body"]
+[node name="actions" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=43206501]
 layout_mode = 2
 alignment = 1
 
-[node name="saveButton" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/actions"]
+[node name="saveButton" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/actions" unique_id=608634547]
 unique_name_in_owner = true
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 2
@@ -277,14 +277,14 @@ icon = ExtResource("5_d2mup")
 flat = true
 icon_alignment = 1
 
-[node name="Control" type="Control" parent="MarginContainer/Novel/ScrollContainer/body/actions"]
+[node name="Control" type="Control" parent="MarginContainer/Novel/ScrollContainer/body/actions" unique_id=1283649139]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=1814849731]
 layout_mode = 2
 
-[node name="NovelDesc" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/VBoxContainer"]
+[node name="NovelDesc" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/VBoxContainer" unique_id=1220410423]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
@@ -293,7 +293,7 @@ text = "novel description"
 autowrap_mode = 3
 max_lines_visible = 2
 
-[node name="ExpandButton" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/VBoxContainer"]
+[node name="ExpandButton" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/VBoxContainer" unique_id=1531795449]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
@@ -301,16 +301,16 @@ icon = ExtResource("5_dmdpw")
 flat = true
 icon_alignment = 1
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body"]
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=1251336681]
 layout_mode = 2
 
-[node name="chapters" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/HBoxContainer"]
+[node name="chapters" type="Label" parent="MarginContainer/Novel/ScrollContainer/body/HBoxContainer" unique_id=528833555]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Chapters"
 
-[node name="filterbutton" type="MenuButton" parent="MarginContainer/Novel/ScrollContainer/body/HBoxContainer"]
+[node name="filterbutton" type="MenuButton" parent="MarginContainer/Novel/ScrollContainer/body/HBoxContainer" unique_id=553896420]
 unique_name_in_owner = true
 material = SubResource("CanvasItemMaterial_8ub0v")
 layout_mode = 2
@@ -323,30 +323,30 @@ popup/item_1/id = 1
 popup/item_2/text = "Unread"
 popup/item_2/id = 2
 
-[node name="currently_reading" type="Button" parent="MarginContainer/Novel/ScrollContainer/body"]
+[node name="currently_reading" type="Button" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=601197481]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-theme_override_styles/hover = SubResource("StyleBoxFlat_rowyq")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_wraff")
 theme_override_styles/normal = SubResource("StyleBoxFlat_rhcgk")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_wraff")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rowyq")
 text = "Currently reading Chapter 0"
 clip_text = true
 
-[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Novel/ScrollContainer/body"]
+[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=2048442949]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3oiyq")
 
-[node name="body" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body/MarginContainer"]
+[node name="body" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body/MarginContainer" unique_id=1788037331]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Button" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/MarginContainer/body"]
+[node name="Button" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/MarginContainer/body" unique_id=1981641873]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 1
@@ -355,10 +355,10 @@ icon = ExtResource("5_5twmx")
 alignment = 0
 icon_alignment = 2
 
-[node name="Control" type="Control" parent="MarginContainer/Novel"]
+[node name="Control" type="Control" parent="MarginContainer/Novel" unique_id=1929095507]
 layout_mode = 2
 
-[node name="play" type="Button" parent="MarginContainer/Novel/Control"]
+[node name="play" type="Button" parent="MarginContainer/Novel/Control" unique_id=902273282]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 1
 anchors_preset = 3
@@ -375,13 +375,13 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_5twmx")
 icon = ExtResource("6_3oiyq")
 expand_icon = true
 
-[node name="customdownloadpopuup" type="PopupPanel" parent="."]
+[node name="customdownloadpopuup" type="PopupPanel" parent="." unique_id=983057698]
 unique_name_in_owner = true
 initial_position = 1
 size = Vector2i(250, 150)
 theme_override_styles/panel = SubResource("StyleBoxFlat_wraff")
 
-[node name="Control" type="Control" parent="customdownloadpopuup"]
+[node name="Control" type="Control" parent="customdownloadpopuup" unique_id=2024852622]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -393,7 +393,7 @@ offset_bottom = 140.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="customdownloadpopuup/Control"]
+[node name="VBoxContainer" type="VBoxContainer" parent="customdownloadpopuup/Control" unique_id=2043056115]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -402,15 +402,15 @@ grow_horizontal = 2
 grow_vertical = 2
 alignment = 1
 
-[node name="Chapternum" type="Label" parent="customdownloadpopuup/Control/VBoxContainer"]
+[node name="Chapternum" type="Label" parent="customdownloadpopuup/Control/VBoxContainer" unique_id=1512977409]
 layout_mode = 2
 text = "Chapter"
 horizontal_alignment = 1
 
-[node name="chapterdownload" type="HBoxContainer" parent="customdownloadpopuup/Control/VBoxContainer"]
+[node name="chapterdownload" type="HBoxContainer" parent="customdownloadpopuup/Control/VBoxContainer" unique_id=1891669475]
 layout_mode = 2
 
-[node name="from" type="TextEdit" parent="customdownloadpopuup/Control/VBoxContainer/chapterdownload"]
+[node name="from" type="TextEdit" parent="customdownloadpopuup/Control/VBoxContainer/chapterdownload" unique_id=1020245530]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -419,7 +419,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_wq1qs")
 theme_override_styles/focus = SubResource("StyleBoxFlat_nwtvr")
 placeholder_text = "from"
 
-[node name="to" type="TextEdit" parent="customdownloadpopuup/Control/VBoxContainer/chapterdownload"]
+[node name="to" type="TextEdit" parent="customdownloadpopuup/Control/VBoxContainer/chapterdownload" unique_id=2076743651]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -428,13 +428,13 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_t8l8r")
 theme_override_styles/focus = SubResource("StyleBoxFlat_iqdav")
 placeholder_text = "to"
 
-[node name="download" type="Button" parent="customdownloadpopuup/Control/VBoxContainer"]
+[node name="download" type="Button" parent="customdownloadpopuup/Control/VBoxContainer" unique_id=136611338]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "download"
 icon = ExtResource("3_yk7lt")
 
-[node name="CoverFullView" type="Control" parent="."]
+[node name="CoverFullView" type="Control" parent="." unique_id=1585929309]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -444,7 +444,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Backdrop" type="Button" parent="CoverFullView"]
+[node name="Backdrop" type="Button" parent="CoverFullView" unique_id=1213277297]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -453,7 +453,7 @@ grow_horizontal = 2
 grow_vertical = 2
 flat = true
 
-[node name="DimRect" type="ColorRect" parent="CoverFullView"]
+[node name="DimRect" type="ColorRect" parent="CoverFullView" unique_id=1606453142]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -463,7 +463,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0.88)
 
-[node name="Margin" type="MarginContainer" parent="CoverFullView"]
+[node name="Margin" type="MarginContainer" parent="CoverFullView" unique_id=1436200536]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -476,17 +476,17 @@ theme_override_constants/margin_top = 40
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 40
 
-[node name="CoverFullImage" type="TextureRect" parent="CoverFullView/Margin"]
+[node name="CoverFullImage" type="TextureRect" parent="CoverFullView/Margin" unique_id=1444543323]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[connection signal="gui_input" from="MarginContainer/Novel/ScrollContainer/body/hero/NovelCover" to="." method="_on_novel_cover_gui_input"]
-[connection signal="pressed" from="CoverFullView/Backdrop" to="." method="_on_cover_full_view_close_pressed"]
 [connection signal="pressed" from="MarginContainer/Novel/title/updatetoggle" to="." method="_on_updatetoggle_pressed"]
+[connection signal="gui_input" from="MarginContainer/Novel/ScrollContainer/body/hero/NovelCover" to="." method="_on_novel_cover_gui_input"]
 [connection signal="toggled" from="MarginContainer/Novel/ScrollContainer/body/VBoxContainer/ExpandButton" to="." method="_on_expand_button_toggled"]
 [connection signal="pressed" from="MarginContainer/Novel/ScrollContainer/body/currently_reading" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="MarginContainer/Novel/Control/play" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="customdownloadpopuup/Control/VBoxContainer/download" to="." method="_on_download_pressed"]
+[connection signal="pressed" from="CoverFullView/Backdrop" to="." method="_on_cover_full_view_close_pressed"]

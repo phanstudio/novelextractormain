@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://mr60vew3djr"]
+[gd_scene format=3 uid="uid://mr60vew3djr"]
 
 [ext_resource type="Script" uid="uid://bjmpgmcmyi55k" path="res://example.gd" id="1_0fbet"]
 
-[node name="Control" type="Control"]
+[node name="Control" type="Control" unique_id=469285242]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +11,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_0fbet")
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." unique_id=799477987]
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 23.0
