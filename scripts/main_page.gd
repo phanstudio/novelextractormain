@@ -1,7 +1,9 @@
 extends Control
 
+@onready var background: ColorRect = $Background
 @onready var tab_container: TabContainer = $VBoxContainer/TopSafeArea/TabContainer
-@onready var tab_body: TabBody = $VBoxContainer/PanelContainer/BottomSafeArea/TabBody
+@onready var dock_panel: PanelContainer = $VBoxContainer/BottomSafeArea/DockPanel
+@onready var tab_body: TabBody = $VBoxContainer/BottomSafeArea/DockPanel/TabBody
 @onready var browse_page: Control = $VBoxContainer/TopSafeArea/TabContainer/Browse
 
 var _tab_history: Array[int] = []
@@ -11,6 +13,9 @@ var _exit_dialog: ConfirmationDialog
 func _ready() -> void:
 	_last_tab = tab_container.current_tab
 	tab_container.tab_changed.connect(_on_tab_changed)
+	_apply_theme()
+	if Globals and Globals.has_signal("theme_changed"):
+		Globals.theme_changed.connect(_apply_theme)
 
 	_exit_dialog = ConfirmationDialog.new()
 	_exit_dialog.title = "Exit App"
@@ -18,6 +23,12 @@ func _ready() -> void:
 	_exit_dialog.ok_button_text = "Exit"
 	_exit_dialog.confirmed.connect(_on_exit_confirmed)
 	add_child(_exit_dialog)
+
+func _apply_theme() -> void:
+	if background:
+		background.color = AppTheme.color("bg")
+	if dock_panel:
+		dock_panel.add_theme_stylebox_override("panel", AppTheme.make_glass(28, 8.0, 6.0))
 
 func _on_tab_changed(new_tab: int) -> void:
 	if new_tab != _last_tab:
