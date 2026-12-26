@@ -194,28 +194,46 @@ static func make_glass(radius: int = 28, pad_h: float = 10.0, pad_v: float = 6.0
 	return sb
 
 ## Applies real frosted-glass screen blur shader to a PanelContainer (safe on GL Compatibility / Mobile).
+## Keeps _GlassBackdrop full-bleed edge-to-edge while insetting content cleanly via _GlassPadding.
 static func apply_glassmorphic(panel: PanelContainer, radius: float = 28.0, pad_h: float = 10.0, pad_v: float = 6.0, theme_id: String = "") -> void:
 	if panel == null:
 		return
 	var p := get_palette(theme_id)
-	# Transparent padding StyleBox on the PanelContainer itself; blur draws on a behind-parent ColorRect
-	var pad_sb := StyleBoxEmpty.new()
-	pad_sb.content_margin_left = pad_h
-	pad_sb.content_margin_right = pad_h
-	pad_sb.content_margin_top = pad_v
-	pad_sb.content_margin_bottom = pad_v
-	panel.add_theme_stylebox_override("panel", pad_sb)
+	# Zero margin on PanelContainer so _GlassBackdrop fills 100% edge-to-edge
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 	if _glass_shader == null and ResourceLoader.exists(GLASS_SHADER_PATH):
 		_glass_shader = load(GLASS_SHADER_PATH) as Shader
 
 	var bg_node := panel.get_node_or_null("_GlassBackdrop") as ColorRect
+	var pad_node := panel.get_node_or_null("_GlassPadding") as MarginContainer
+
+	if pad_node == null:
+		pad_node = MarginContainer.new()
+		pad_node.name = "_GlassPadding"
+		pad_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pad_node.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pad_node.mouse_filter = Control.MOUSE_FILTER_PASS
+		var existing_children: Array[Node] = []
+		for c in panel.get_children():
+			if c != bg_node:
+				existing_children.append(c)
+		panel.add_child(pad_node)
+		for c in existing_children:
+			c.reparent(pad_node, false)
+
+	pad_node.add_theme_constant_override("margin_left", int(pad_h))
+	pad_node.add_theme_constant_override("margin_right", int(pad_h))
+	pad_node.add_theme_constant_override("margin_top", int(pad_v))
+	pad_node.add_theme_constant_override("margin_bottom", int(pad_v))
+
 	if bg_node == null:
 		bg_node = ColorRect.new()
 		bg_node.name = "_GlassBackdrop"
 		bg_node.show_behind_parent = true
 		bg_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bg_node.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bg_node.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		panel.add_child(bg_node)
 		panel.move_child(bg_node, 0)
 		panel.resized.connect(func():
@@ -235,7 +253,7 @@ static func apply_glassmorphic(panel: PanelContainer, radius: float = 28.0, pad_
 		mat.set_shader_parameter("panel_size", panel.size if panel.size.x > 1.0 else Vector2(320.0, 56.0))
 		mat.set_shader_parameter("specular_alpha", 0.14 if theme_id != "parchment" else 0.22)
 	else:
-		panel.add_theme_stylebox_override("panel", make_glass(int(radius), pad_h, pad_v, theme_id))
+		panel.add_theme_stylebox_override("panel", make_glass(int(radius), 0.0, 0.0, theme_id))
 
 static func style_primary_button(btn: Button, radius: int = 14, theme_id: String = "") -> void:
 	if btn == null:
