@@ -66,12 +66,9 @@ func _ready() -> void:
 			chapter_list = [Globals.selected_chapter]
 		tts_model = Globals.get_tts_model()
 		var chap_paths: Array[String] = []
+		var queue_nums: Array[int] = []
 		var base_url: String = ""
 		if OS.has_feature("android") and novel_obj:
-			var downloaded_keys: Array = novel_obj.chapters.keys()
-			downloaded_keys.sort()
-			var list_for_android: Array = downloaded_keys if not downloaded_keys.is_empty() else [Globals.selected_chapter]
-			chap_paths = Array(list_for_android.map(func(element): return "chapter_%s.txt" % element), TYPE_STRING, "", null)
 			var sample_path: String = Globals.novel_data.get_any_chapter_path(Globals.selected_novel, Globals.selected_chapter)
 			if not sample_path.is_empty():
 				base_url = sample_path.split("/chapter_")[0]
@@ -79,6 +76,20 @@ func _ready() -> void:
 				base_url = str(novel_obj.chapters.values()[0]).split("/chapter_")[0]
 			else:
 				base_url = "%s/%s" % [NovelSave.TEMP_NOVELS_DIR, Globals.selected_novel]
+
+			var downloaded_keys: Array = novel_obj.chapters.keys()
+			downloaded_keys.sort()
+			# Only include chapters living in the same base_url directory (so permanent & temp never mismatch)
+			for k in downloaded_keys:
+				var p_str: String = str(novel_obj.chapters[k])
+				if p_str.begins_with(base_url + "/"):
+					queue_nums.append(int(k))
+			if Globals.selected_chapter not in queue_nums:
+				queue_nums.append(Globals.selected_chapter)
+				queue_nums.sort()
+			for qn in queue_nums:
+				chap_paths.append("chapter_%d.txt" % qn)
+			tts_model.queue_chapter_nums = queue_nums
 		if not tts_model.change_chapter.is_connected(_on_change_chapter):
 			tts_model.change_chapter.connect(_on_change_chapter)
 		if not tts_model.verse_changed.is_connected(_on_verse_changed):

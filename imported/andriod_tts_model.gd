@@ -26,13 +26,18 @@ func _on_session_configured(chap_paths: Array[String], base_url: String) -> void
 
 func _push_chapter_queue() -> void:
 	if media_notification_plugin and not chap_path_list.is_empty():
-		pos = chapter_list.find(selected_chapter)
-		if pos < 0:
-			pos = 0
+		var queue_idx: int = queue_chapter_nums.find(selected_chapter)
+		if queue_idx < 0:
+			# Fallback: parse chapter number from filename if queue_chapter_nums wasn't populated
+			var target_file := "chapter_%d.txt" % selected_chapter
+			queue_idx = chap_path_list.find(target_file)
+		if queue_idx < 0:
+			queue_idx = 0
+		pos = max(0, chapter_list.find(selected_chapter))
 		media_notification_plugin.setChapterQueue(
 			PackedStringArray(chap_path_list),
 			chap_url,
-			pos,
+			queue_idx,
 			chap_url + "/cover.jpg"
 		)
 
@@ -191,8 +196,19 @@ func _on_playback_state_changed(playing: bool):
 	session_changed.emit()
 
 func _on_change_chapter(chapterIndex: int, _chapterTitle: String, _totalChapters: int):
-	pos = chapterIndex
-	if pos >= 0 and pos < chapter_list.size():
-		selected_chapter = chapter_list[pos]
-	change_chapter.emit(chapterIndex)
+	var actual_chapter: int = selected_chapter
+	if chapterIndex >= 0 and chapterIndex < queue_chapter_nums.size():
+		actual_chapter = queue_chapter_nums[chapterIndex]
+	elif chapterIndex >= 0 and chapterIndex < chap_path_list.size():
+		var fname: String = chap_path_list[chapterIndex]
+		var num_str: String = fname.replace("chapter_", "").replace(".txt", "")
+		if num_str.is_valid_int():
+			actual_chapter = num_str.to_int()
+	elif chapterIndex >= 0 and chapterIndex < chapter_list.size():
+		actual_chapter = int(chapter_list[chapterIndex])
+
+	selected_chapter = actual_chapter
+	var list_idx: int = chapter_list.find(actual_chapter)
+	pos = list_idx if list_idx >= 0 else 0
+	change_chapter.emit(pos)
 	session_changed.emit()

@@ -4,6 +4,7 @@ class_name BaseTTSModel
 var active_novel_key: String = ""
 var pos: int = 0
 var chapter_list: Array = []
+var queue_chapter_nums: Array[int] = []
 var voice_id: String = ""
 var tts_chunks: Array = []
 var tts_index: int = 0
