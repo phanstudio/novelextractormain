@@ -47,23 +47,41 @@ func _ready() -> void:
 	b_group = ButtonGroup.new()
 	b_group.allow_unpress = true
 	if Globals.selected_novel:
-		var novel_obj: NovelData = Globals.novel_data.novels[Globals.selected_novel]
-		novel_name.text = novel_obj.name if not novel_obj.name.is_empty() else Globals.selected_novel
-		chapter_list = novel_obj.chapters.keys()
+		var novel_obj: NovelData = Globals.get_novel_data_any(Globals.selected_novel)
+		novel_name.text = (novel_obj.name if (novel_obj and not novel_obj.name.is_empty()) else Globals.selected_novel)
+		if novel_obj and novel_obj.max_chapter_num > 0:
+			chapter_list = range(1, novel_obj.max_chapter_num + 1)
+		elif novel_obj:
+			chapter_list = novel_obj.chapters.keys()
+			chapter_list.sort()
+		else:
+			chapter_list = [Globals.selected_chapter]
 		tts_model = Globals.get_tts_model()
 		var chap_paths: Array[String] = []
 		var base_url: String = ""
-		if OS.has_feature("android"):
-			chap_paths = Array(chapter_list.map(func(element): return "chapter_%s.txt" % element), TYPE_STRING, "", null)
-			var chap_values := novel_obj.chapters.values()
-			if not chap_values.is_empty():
-				base_url = str(chap_values[0]).split("/chapter_")[0]
+		if OS.has_feature("android") and novel_obj:
+			var downloaded_keys: Array = novel_obj.chapters.keys()
+			downloaded_keys.sort()
+			var list_for_android: Array = downloaded_keys if not downloaded_keys.is_empty() else [Globals.selected_chapter]
+			chap_paths = Array(list_for_android.map(func(element): return "chapter_%s.txt" % element), TYPE_STRING, "", null)
+			var sample_path: String = Globals.novel_data.get_any_chapter_path(Globals.selected_novel, Globals.selected_chapter)
+			if not sample_path.is_empty():
+				base_url = sample_path.split("/chapter_")[0]
+			elif not novel_obj.chapters.is_empty():
+				base_url = str(novel_obj.chapters.values()[0]).split("/chapter_")[0]
+			else:
+				base_url = "%s/%s" % [NovelSave.TEMP_NOVELS_DIR, Globals.selected_novel]
 		if not tts_model.change_chapter.is_connected(_on_change_chapter):
 			tts_model.change_chapter.connect(_on_change_chapter)
 		if not tts_model.verse_changed.is_connected(_on_verse_changed):
 			tts_model.verse_changed.connect(_on_verse_changed)
 		if not tts_model.playing_changed.is_connected(_on_playbuttton_changed):
 			tts_model.playing_changed.connect(_on_playbuttton_changed)
+		if Globals.download_manager:
+			if not Globals.download_manager.chapter_downloaded.is_connected(_on_smart_chapter_downloaded):
+				Globals.download_manager.chapter_downloaded.connect(_on_smart_chapter_downloaded)
+			if not Globals.download_manager.chapter_failed.is_connected(_on_smart_chapter_failed):
+				Globals.download_manager.chapter_failed.connect(_on_smart_chapter_failed)
 		var reattached: bool = tts_model.configure_session(
 			Globals.selected_novel,
 			chapter_list,
@@ -92,6 +110,11 @@ func _exit_tree() -> void:
 			tts_model.verse_changed.disconnect(_on_verse_changed)
 		if tts_model.playing_changed.is_connected(_on_playbuttton_changed):
 			tts_model.playing_changed.disconnect(_on_playbuttton_changed)
+	if Globals and Globals.download_manager:
+		if Globals.download_manager.chapter_downloaded.is_connected(_on_smart_chapter_downloaded):
+			Globals.download_manager.chapter_downloaded.disconnect(_on_smart_chapter_downloaded)
+		if Globals.download_manager.chapter_failed.is_connected(_on_smart_chapter_failed):
+			Globals.download_manager.chapter_failed.disconnect(_on_smart_chapter_failed)
 
 func load_novel():
 	if Globals.selected_novel:
@@ -103,20 +126,54 @@ func load_novel():
 			tts_model.pos = max(pos, 0)
 		nextbutton.disabled = false if pos < chapter_list.size() - 1 else true
 		prevbutton.disabled = false if pos > 0 else true
-		var current_novel_data: NovelData = Globals.novel_data.novels[Globals.selected_novel]
-		current_novel_data.current_chapter = Globals.selected_chapter
-		current_novel_data.mark_chapter_read(Globals.selected_chapter)
-		Globals.novel_data.record_history(
-			Globals.selected_novel,
-			current_novel_data.name,
-			Globals.selected_chapter
-		)
-		Globals.save_info()
-		var loaded_text:String = Globals.novel_data.load_chapter_text(Globals.novel_data.novels[Globals.selected_novel], Globals.selected_chapter)
+		var current_novel_data: NovelData = Globals.get_novel_data_any(Globals.selected_novel)
+		if current_novel_data:
+			current_novel_data.current_chapter = Globals.selected_chapter
+			current_novel_data.mark_chapter_read(Globals.selected_chapter)
+			Globals.novel_data.record_history(
+				Globals.selected_novel,
+				current_novel_data.name,
+				Globals.selected_chapter
+			)
+			Globals.save_info()
+		var loaded_text: String = Globals.novel_data.load_any_chapter_text(Globals.selected_novel, Globals.selected_chapter)
+		if loaded_text.is_empty():
+			tts_chunks = ["Downloading Chapter %d..." % Globals.selected_chapter]
+			tts_index = 0
+			_highlighted_verse_index = -1
+			update_max(tts_chunks.size())
+			if Globals.download_manager:
+				var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(Globals.selected_novel))
+				Globals.download_manager.enqueue(Globals.selected_novel, Globals.selected_chapter, is_temp, 10)
+			return
 		tts_chunks = TextFormater.format_text(loaded_text)
 		tts_index = 0
 		_highlighted_verse_index = -1
 		update_max(tts_chunks.size())
+		_prefetch_upcoming_chapters()
+
+func _prefetch_upcoming_chapters() -> void:
+	if not Globals.download_manager or Globals.selected_novel.is_empty():
+		return
+	var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(Globals.selected_novel))
+	for offset in [1, 2]:
+		var next_idx: int = pos + offset
+		if next_idx >= 0 and next_idx < chapter_list.size():
+			var next_ch: int = int(chapter_list[next_idx])
+			if not Globals.novel_data.has_any_chapter(Globals.selected_novel, next_ch):
+				Globals.download_manager.enqueue(Globals.selected_novel, next_ch, is_temp, 5)
+
+func _on_smart_chapter_downloaded(novel_key: String, chapter: int, _is_temp: bool) -> void:
+	if novel_key == Globals.selected_novel and chapter == Globals.selected_chapter:
+		load_novel()
+		if tts_model and tts_model is DefualtTTSModel:
+			tts_model.load_novel()
+
+func _on_smart_chapter_failed(novel_key: String, chapter: int, reason: String) -> void:
+	if novel_key == Globals.selected_novel and chapter == Globals.selected_chapter:
+		if Globals.novel_data.load_any_chapter_text(novel_key, chapter).is_empty():
+			tts_chunks = ["Could not load Chapter %d (%s)" % [chapter, reason]]
+			update_max(tts_chunks.size())
 
 func update_max(new_max:int):
 	var old_max:int = chapbody.get_child_count()

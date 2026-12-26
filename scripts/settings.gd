@@ -19,6 +19,12 @@ extends Page
 @onready var storage_summary_label: Label = %StorageSummaryLabel
 @onready var clear_all_downloads_btn: Button = %ClearAllDownloadsButton
 @onready var storage_list: VBoxContainer = %StorageList
+@onready var smart_download_perm_toggle: CheckButton = %SmartDownloadPermToggle
+@onready var temp_pool_size_option: OptionButton = %TempPoolSizeOption
+@onready var download_queue_label: Label = %DownloadQueueLabel
+@onready var resume_queue_btn: Button = %ResumeQueueButton
+@onready var clear_queue_btn: Button = %ClearQueueButton
+@onready var clear_temp_cache_btn: Button = %ClearTempCacheButton
 @onready var status_label: Label = %SettingsStatusLabel
 @onready var export_dialog: FileDialog = %ExportFileDialog
 @onready var import_dialog: FileDialog = %ImportFileDialog
@@ -26,6 +32,7 @@ extends Page
 
 const AUTO_BACKUP_KEYS: Array[String] = ["off", "daily", "weekly"]
 const INTERRUPT_MODES: Array[String] = ["pause", "duck", "keep"]
+const TEMP_POOL_SIZES_MB: Array[int] = [25, 50, 100, 250]
 
 var _voice_ids: PackedStringArray = PackedStringArray()
 var _export_as_zip: bool = true
@@ -45,8 +52,13 @@ func _ready() -> void:
 
 	_populate_default_voices()
 	_sync_reading_defaults_ui()
+	_sync_download_settings_ui()
 	_refresh_backups_list()
 	_refresh_storage_list()
+	if Globals and Globals.download_manager:
+		if not Globals.download_manager.queue_updated.is_connected(_on_download_queue_updated):
+			Globals.download_manager.queue_updated.connect(_on_download_queue_updated)
+		_on_download_queue_updated(Globals.download_manager.get_pending_count(), Globals.download_manager.get_status_text())
 
 func _on_window_expand_item_selected(index: int) -> void:
 	get_window().content_scale_factor = window_expand.get_text_from_index(index).to_float()
@@ -389,11 +401,14 @@ func _refresh_storage_list() -> void:
 	var summary: Dictionary = LibraryBackupManager.get_storage_summary(Globals.novel_data)
 	var dl_bytes: int = int(summary.get("downloads_bytes", 0))
 	var bk_bytes: int = int(summary.get("backups_bytes", 0))
-	storage_summary_label.text = "Downloads: %s  •  Backups: %s  •  Total: %s" % [
+	var temp_bytes: int = Globals.novel_data.get_temp_pool_bytes() if Globals and Globals.novel_data else 0
+	storage_summary_label.text = "Downloads: %s  •  Temp: %s  •  Backups: %s" % [
 		LibraryBackupManager.format_size(dl_bytes),
+		LibraryBackupManager.format_size(temp_bytes),
 		LibraryBackupManager.format_size(bk_bytes),
-		LibraryBackupManager.format_size(dl_bytes + bk_bytes),
 	]
+	if clear_temp_cache_btn:
+		clear_temp_cache_btn.disabled = (temp_bytes == 0)
 
 	var novels: Array = summary.get("novels", [])
 	if clear_all_downloads_btn:
@@ -476,3 +491,51 @@ func _on_clear_all_downloads_button_pressed() -> void:
 func _on_button_pressed() -> void:
 	Globals.save_info()
 	_show_status("Settings saved.")
+
+func _sync_download_settings_ui() -> void:
+	if not Globals or not Globals.novel_data:
+		return
+	var s: Dictionary = Globals.novel_data.settings
+	if smart_download_perm_toggle:
+		smart_download_perm_toggle.set_pressed_no_signal(bool(s.get("smart_download_permanent", false)))
+	if temp_pool_size_option:
+		var mb: int = int(s.get("temp_pool_max_mb", 50))
+		var idx: int = TEMP_POOL_SIZES_MB.find(mb)
+		temp_pool_size_option.select(idx if idx >= 0 else 1)
+
+func _on_smart_download_perm_toggled(toggled_on: bool) -> void:
+	Globals.novel_data.settings["smart_download_permanent"] = toggled_on
+	Globals.save_info()
+	_show_status("Smart downloads will save %s." % ("permanently" if toggled_on else "to Temp Pool"))
+
+func _on_temp_pool_size_selected(index: int) -> void:
+	if index >= 0 and index < TEMP_POOL_SIZES_MB.size():
+		var mb: int = TEMP_POOL_SIZES_MB[index]
+		Globals.novel_data.settings["temp_pool_max_mb"] = mb
+		Globals.novel_data.enforce_temp_pool_limit(mb)
+		Globals.save_info()
+		_refresh_storage_list()
+		_show_status("Max temp pool set to %d MB." % mb)
+
+func _on_download_queue_updated(pending_count: int, state_text: String) -> void:
+	if download_queue_label:
+		download_queue_label.text = "Download Queue: %s" % state_text
+	if resume_queue_btn:
+		resume_queue_btn.disabled = (pending_count == 0)
+	if clear_queue_btn:
+		clear_queue_btn.disabled = (pending_count == 0)
+
+func _on_resume_queue_pressed() -> void:
+	if Globals and Globals.download_manager:
+		Globals.download_manager.resume_now()
+
+func _on_clear_queue_pressed() -> void:
+	if Globals and Globals.download_manager:
+		Globals.download_manager.clear_queue()
+		_show_status("Download queue cleared.")
+
+func _on_clear_temp_cache_pressed() -> void:
+	var cleared: int = Globals.novel_data.clear_temp_pool()
+	Globals.save_info()
+	_refresh_storage_list()
+	_show_status("Cleared %d temporary chapter(s)." % cleared)

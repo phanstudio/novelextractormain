@@ -41,15 +41,12 @@ func _on_session_configured(_chap_paths: Array[String], _base_url: String) -> vo
 	load_novel()
 
 func load_novel():
-	if active_novel_key.is_empty() or not Globals.novel_data.novels.has(active_novel_key):
+	if active_novel_key.is_empty():
 		tts_chunks = []
 		tts_index = 0
 		return
 	pos = max(0, chapter_list.find(selected_chapter))
-	var loaded_text: String = Globals.novel_data.load_chapter_text(
-		Globals.novel_data.novels[active_novel_key],
-		selected_chapter
-	)
+	var loaded_text: String = Globals.novel_data.load_any_chapter_text(active_novel_key, selected_chapter)
 	tts_chunks = TextFormater.format_text(loaded_text)
 	tts_index = 0
 

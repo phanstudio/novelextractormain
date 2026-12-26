@@ -409,8 +409,73 @@ layout_mode = 2
 
 [node name="StorageHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-text = "Storage Management"
+text = "Downloads & Storage"
 label_settings = SubResource("LabelSettings_section")
+
+[node name="SmartDownloadPermRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/SmartDownloadPermRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Save Smart Downloads Permanently:"
+
+[node name="SmartDownloadPermToggle" type="CheckButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/SmartDownloadPermRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TempPoolSizeRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/TempPoolSizeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Max Temp Download Pool:"
+
+[node name="TempPoolSizeOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/TempPoolSizeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 1
+item_count = 4
+popup/item_0/text = "25 MB"
+popup/item_0/id = 0
+popup/item_1/text = "50 MB"
+popup/item_1/id = 1
+popup/item_2/text = "100 MB"
+popup/item_2/id = 2
+popup/item_3/text = "250 MB"
+popup/item_3/id = 3
+
+[node name="DownloadQueueLabel" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+modulate = Color(0.75, 0.78, 0.88, 1)
+layout_mode = 2
+text = "Download Queue: Idle"
+autowrap_mode = 3
+
+[node name="DownloadQueueButtons" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ResumeQueueButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DownloadQueueButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resume Queue"
+
+[node name="ClearQueueButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DownloadQueueButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Clear Queue"
+
+[node name="ClearTempCacheButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Clear Temp Cache"
 
 [node name="StorageSummaryLabel" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -498,6 +563,11 @@ title = "Confirm Action"
 [connection signal="toggled" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/IncludeChaptersRow/IncludeChaptersToggle" to="." method="_on_include_chapters_toggled"]
 [connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/CreateBackupButton" to="." method="_on_create_backup_button_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ClearAllDownloadsButton" to="." method="_on_clear_all_downloads_button_pressed"]
+[connection signal="toggled" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/SmartDownloadPermRow/SmartDownloadPermToggle" to="." method="_on_smart_download_perm_toggled"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/TempPoolSizeRow/TempPoolSizeOption" to="." method="_on_temp_pool_size_selected"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DownloadQueueButtons/ResumeQueueButton" to="." method="_on_resume_queue_pressed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DownloadQueueButtons/ClearQueueButton" to="." method="_on_clear_queue_pressed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ClearTempCacheButton" to="." method="_on_clear_temp_cache_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/footer/Button" to="." method="_on_button_pressed"]
 [connection signal="file_selected" from="ExportFileDialog" to="." method="_on_export_file_selected"]
 [connection signal="file_selected" from="ImportFileDialog" to="." method="_on_import_file_selected"]
