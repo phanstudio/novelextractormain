@@ -28,7 +28,7 @@ func _apply_theme() -> void:
 	if background:
 		background.color = AppTheme.color("bg")
 	if dock_panel:
-		dock_panel.add_theme_stylebox_override("panel", AppTheme.make_glass(28, 8.0, 6.0))
+		AppTheme.apply_glassmorphic(dock_panel, 28.0, 8.0, 6.0)
 
 func _on_tab_changed(new_tab: int) -> void:
 	if new_tab != _last_tab:

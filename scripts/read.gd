@@ -142,9 +142,9 @@ func _apply_theme() -> void:
 	if colorbg:
 		colorbg.color = p["bg"]
 	if top_bar_panel:
-		top_bar_panel.add_theme_stylebox_override("panel", AppTheme.make_glass(24, 8.0, 4.0))
+		AppTheme.apply_glassmorphic(top_bar_panel, 24.0, 8.0, 4.0)
 	if bottom_bar_panel:
-		bottom_bar_panel.add_theme_stylebox_override("panel", AppTheme.make_glass(28, 12.0, 6.0))
+		AppTheme.apply_glassmorphic(bottom_bar_panel, 28.0, 12.0, 6.0)
 	if chapter_num:
 		AppTheme.style_editorial_header(chapter_num, 15)
 		chapter_num.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

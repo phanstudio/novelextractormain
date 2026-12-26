@@ -36,8 +36,8 @@ func _apply_theme() -> void:
 	if pill == null:
 		return
 	var p := AppTheme.get_palette()
-	var radius: int = 22 if _expanded else 14
-	pill.add_theme_stylebox_override("panel", AppTheme.make_glass(radius, 12.0 if _expanded else 10.0, 8.0 if _expanded else 3.0))
+	var radius: float = 22.0 if _expanded else 14.0
+	AppTheme.apply_glassmorphic(pill, radius, 12.0 if _expanded else 10.0, 8.0 if _expanded else 3.0)
 	if compact_button:
 		compact_button.add_theme_color_override("font_color", p["fg"])
 		compact_button.add_theme_color_override("font_hover_color", p["accent"])
@@ -46,7 +46,10 @@ func _apply_theme() -> void:
 		info_button.add_theme_color_override("font_color", p["fg"])
 		info_button.add_theme_color_override("font_hover_color", p["accent"])
 	if play_pause_button:
-		AppTheme.style_primary_button(play_pause_button, 17)
+		play_pause_button.custom_minimum_size = Vector2(36, 36)
+		play_pause_button.expand_icon = true
+		play_pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		AppTheme.style_primary_button(play_pause_button, 18)
 	if close_button:
 		AppTheme.style_ghost_icon_button(close_button, false)
 
