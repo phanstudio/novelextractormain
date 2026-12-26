@@ -55,6 +55,36 @@ func _apply_theme() -> void:
 	var outer := get_node_or_null("MarginContainer") as PanelContainer
 	if outer:
 		outer.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 16.0, 12.0))
+	var inner := get_node_or_null("MarginContainer/Main/MarginContainer") as PanelContainer
+	if inner:
+		inner.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var title_lbl := get_node_or_null("MarginContainer/Main/MarginContainer4/title/Label") as Label
+	if title_lbl:
+		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		AppTheme.style_editorial_header(title_lbl, 25)
+	var reload_btn := get_node_or_null("MarginContainer/Main/MarginContainer4/title/reloadButton") as Button
+	if reload_btn:
+		reload_btn.icon = preload("res://assets/svg/luxury/refresh_thin.svg")
+		AppTheme.style_ghost_icon_button(reload_btn, false)
+	var search_wrap := get_node_or_null("MarginContainer/Main/searchbar") as MarginContainer
+	if search_wrap:
+		search_wrap.add_theme_constant_override("margin_left", 0)
+		search_wrap.add_theme_constant_override("margin_right", 0)
+	if search:
+		search.custom_minimum_size = Vector2(0, 42)
+		search.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 21, 16.0, 8.0, p["hairline"], 1))
+		search.add_theme_stylebox_override("focus", AppTheme.make_flat(p["surface"], 21, 16.0, 8.0, p["accent"], 1))
+		search.add_theme_color_override("font_color", p["fg"])
+		search.add_theme_color_override("font_placeholder_color", p["faint"])
+	var search_btn := get_node_or_null("MarginContainer/Main/searchbar/HBoxContainer/searchbutton") as Button
+	if search_btn:
+		search_btn.text = ""
+		search_btn.custom_minimum_size = Vector2(42, 42)
+		search_btn.icon = preload("res://assets/svg/luxury/search_thin.svg")
+		AppTheme.style_primary_button(search_btn, 21)
+	if clear_button:
+		clear_button.icon = preload("res://assets/svg/luxury/close_thin.svg")
+		AppTheme.style_ghost_icon_button(clear_button, false)
 	if novel_loading:
 		var sbg := novel_loading.get_node_or_null("SkeletonBg") as ColorRect
 		if sbg:

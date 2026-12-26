@@ -45,6 +45,18 @@ func _apply_theme() -> void:
 			sb.corner_radius_bottom_left = 0
 			sb.corner_radius_bottom_right = 0
 			child.add_theme_stylebox_override("panel", sb)
+	# Clear hardcoded LabelSettings so light themes (Warm Parchment) render crisp dark ink
+	_clear_label_settings_recursive(self, p)
+
+func _clear_label_settings_recursive(node: Node, p: Dictionary) -> void:
+	if node is Label:
+		if node.label_settings != null:
+			node.label_settings = null
+			node.add_theme_font_override("font", AppTheme.get_editorial_font())
+			node.add_theme_font_size_override("font_size", 16)
+		node.add_theme_color_override("font_color", p["fg"])
+	for c in node.get_children():
+		_clear_label_settings_recursive(c, p)
 
 func _inject_literary_controls() -> void:
 	if align_option == null or align_option.get_parent() == null:

@@ -238,6 +238,14 @@ func _apply_theme() -> void:
 	if title_lbl:
 		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		AppTheme.style_editorial_header(title_lbl, 25)
+	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
+	if list_vbox:
+		for child in list_vbox.get_children():
+			if child is Label and child.label_settings != null:
+				child.label_settings = null
+				child.add_theme_font_override("font", AppTheme.get_editorial_font())
+				child.add_theme_font_size_override("font_size", 16)
+				child.add_theme_color_override("font_color", p["fg"])
 	if clear_temp_cache_btn:
 		AppTheme.style_danger_button(clear_temp_cache_btn, 12)
 	if clear_all_downloads_btn:

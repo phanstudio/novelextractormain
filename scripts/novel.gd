@@ -91,8 +91,31 @@ func _apply_theme() -> void:
 		if child is PanelContainer and child != _select_bar:
 			child.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 0.0, 0.0))
 
+	# Strip old dark-blue chapter list wrapper panel so chapters sit directly on the canvas
+	if body and body.get_parent() is PanelContainer:
+		(body.get_parent() as PanelContainer).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+
+	# Compact Tachiyomi cover size (92x132) + hero spacing
+	if novel_cover:
+		novel_cover.custom_minimum_size = Vector2(92, 132)
+		novel_cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var hero := novel_cover.get_parent() as HBoxContainer
+		if hero:
+			hero.add_theme_constant_override("separation", 14)
+
+	# Compact left-aligned Tachiyomi action row (remove wasted spacer)
+	if save_button and save_button.get_parent() is HBoxContainer:
+		var act_row := save_button.get_parent() as HBoxContainer
+		act_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		act_row.add_theme_constant_override("separation", 16)
+		save_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var spacer := act_row.get_node_or_null("Control")
+		if spacer:
+			spacer.visible = false
+
 	if novel_name:
-		AppTheme.style_editorial_header(novel_name, 20)
+		novel_name.label_settings = null
+		AppTheme.style_editorial_header(novel_name, 19)
 		novel_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		novel_name.max_lines_visible = 3
 		novel_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -111,21 +134,47 @@ func _apply_theme() -> void:
 
 	if prev_button:
 		prev_button.icon = ICON_BACK
+		prev_button.custom_minimum_size = Vector2(42, 42)
 		AppTheme.style_ghost_icon_button(prev_button, false)
 	if updatetoggle:
 		updatetoggle.icon = ICON_REFRESH
+		updatetoggle.custom_minimum_size = Vector2(42, 42)
 		AppTheme.style_ghost_icon_button(updatetoggle, false)
 	if downloadbutton:
 		downloadbutton.icon = ICON_DOWNLOAD
+		downloadbutton.custom_minimum_size = Vector2(42, 42)
 		AppTheme.style_ghost_icon_button(downloadbutton, false)
 	if filterbutton:
 		filterbutton.icon = ICON_FILTER
+		filterbutton.custom_minimum_size = Vector2(40, 40)
 		AppTheme.style_ghost_icon_button(filterbutton, false)
 	if expand_button:
 		AppTheme.style_ghost_icon_button(expand_button, false)
+
+	# Anchor currently_reading as a Tachiyomi bottom-right floating FAB ("Ch. 13")
 	if currently_reading:
-		currently_reading.custom_minimum_size = Vector2(0, 44)
-		AppTheme.style_primary_button(currently_reading, 18)
+		if currently_reading.get_parent() != self:
+			currently_reading.reparent(self, false)
+		currently_reading.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		currently_reading.offset_left = -108.0
+		currently_reading.offset_top = -64.0
+		currently_reading.offset_right = -18.0
+		currently_reading.offset_bottom = -18.0
+		currently_reading.z_index = 15
+		currently_reading.custom_minimum_size = Vector2(90, 46)
+		var fab_sb := AppTheme.make_flat(p["accent"], 20, 16.0, 10.0)
+		fab_sb.shadow_color = Color(0, 0, 0, 0.35)
+		fab_sb.shadow_size = 10
+		fab_sb.shadow_offset = Vector2(0, 4)
+		currently_reading.add_theme_stylebox_override("normal", fab_sb)
+		currently_reading.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 20, 16.0, 10.0))
+		currently_reading.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 20, 16.0, 10.0))
+		currently_reading.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		currently_reading.add_theme_color_override("font_color", p["accent_fg"])
+		currently_reading.add_theme_color_override("font_hover_color", p["accent_fg"])
+		currently_reading.add_theme_color_override("font_pressed_color", p["accent_fg"])
+		currently_reading.visible = not _select_mode
+
 	if _select_toggle_btn:
 		AppTheme.style_ghost_icon_button(_select_toggle_btn, _select_mode)
 	if _select_bar:
@@ -226,6 +275,8 @@ func _toggle_select_mode() -> void:
 		_selected_chapters.clear()
 		if _select_bar:
 			_select_bar.visible = true
+		if currently_reading:
+			currently_reading.visible = false
 		if _select_toggle_btn:
 			_select_toggle_btn.text = "Cancel"
 			AppTheme.style_ghost_icon_button(_select_toggle_btn, true)
@@ -237,6 +288,8 @@ func _exit_select_mode() -> void:
 	_selected_chapters.clear()
 	if _select_bar:
 		_select_bar.visible = false
+	if currently_reading:
+		currently_reading.visible = true
 	if _select_toggle_btn:
 		_select_toggle_btn.text = "Select"
 		AppTheme.style_ghost_icon_button(_select_toggle_btn, false)

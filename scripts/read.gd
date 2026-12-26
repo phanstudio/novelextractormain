@@ -1,6 +1,9 @@
 extends Page
 
 @onready var colorbg: ColorRect = %colorbg
+@onready var top_bar_panel: PanelContainer = %TopBarPanel
+@onready var bottom_bar_panel: PanelContainer = %BottomBarPanel
+@onready var speed_chip: Button = %SpeedChip
 @onready var novel_name: Label = %NovelName
 @onready var chapter_num: Label = %ChapterNum
 @onready var settings_button: Button = %settings
@@ -115,46 +118,51 @@ func _apply_theme() -> void:
 	var p := AppTheme.get_palette()
 	if colorbg:
 		colorbg.color = p["bg"]
-	if novel_name:
-		AppTheme.style_editorial_header(novel_name, 16)
-		novel_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		novel_name.clip_text = true
+	if top_bar_panel:
+		top_bar_panel.add_theme_stylebox_override("panel", AppTheme.make_glass(24, 8.0, 4.0))
+	if bottom_bar_panel:
+		bottom_bar_panel.add_theme_stylebox_override("panel", AppTheme.make_glass(28, 12.0, 6.0))
 	if chapter_num:
-		chapter_num.add_theme_font_size_override("font_size", 13)
-		chapter_num.add_theme_color_override("font_color", p["muted"])
+		AppTheme.style_editorial_header(chapter_num, 15)
 		chapter_num.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		chapter_num.clip_text = true
+	if novel_name:
+		novel_name.add_theme_font_size_override("font_size", 11)
+		novel_name.add_theme_color_override("font_color", p["muted"])
+		novel_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		novel_name.clip_text = true
 	if prev_button:
 		prev_button.icon = ICON_BACK
-		prev_button.custom_minimum_size = Vector2(42, 42)
 		AppTheme.style_ghost_icon_button(prev_button, false)
 	if settings_button:
 		settings_button.icon = ICON_SLIDERS
-		settings_button.custom_minimum_size = Vector2(42, 42)
 		AppTheme.style_ghost_icon_button(settings_button, true)
 	if autoplay:
 		autoplay.text = ""
 		autoplay.icon = ICON_REPEAT
-		autoplay.custom_minimum_size = Vector2(42, 42)
 		AppTheme.style_ghost_icon_button(autoplay, auto)
 	if play:
-		play.custom_minimum_size = Vector2(44, 44)
 		play.icon = ICON_CLOSE if (tts_model and tts_model.is_playing) else ICON_PLAY
-		AppTheme.style_primary_button(play, 22)
+		AppTheme.style_primary_button(play, 23)
 	if pause:
-		pause.custom_minimum_size = Vector2(42, 42)
 		pause.icon = ICON_PAUSE if (tts_model and tts_model.is_playing) else ICON_PLAY
 		AppTheme.style_ghost_icon_button(pause, true)
+	if speed_chip:
+		var rate: float = float(Globals.novel_data.settings.get("tts_rate", 1.0)) if Globals and Globals.novel_data else 1.0
+		speed_chip.text = "%.1f×" % rate
+		speed_chip.add_theme_font_size_override("font_size", 12)
+		AppTheme.style_ghost_icon_button(speed_chip, false)
+		speed_chip.add_theme_color_override("font_color", p["muted"])
 	if prevbutton:
+		prevbutton.text = ""
 		prevbutton.icon = ICON_PREV
-		prevbutton.custom_minimum_size = Vector2(44, 44)
 		AppTheme.style_ghost_icon_button(prevbutton, false)
 	if nextbutton:
+		nextbutton.text = ""
 		nextbutton.icon = ICON_NEXT
-		nextbutton.custom_minimum_size = Vector2(44, 44)
 		AppTheme.style_ghost_icon_button(nextbutton, false)
 	if chapbody:
-		chapbody.add_theme_constant_override("separation", 6)
+		chapbody.add_theme_constant_override("separation", 8)
 		var scroll_panel := chapbody.get_parent() as PanelContainer
 		if scroll_panel:
 			scroll_panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 8.0, 12.0))
@@ -344,10 +352,14 @@ func _on_play_toggled(toggled_on: bool) -> void:
 func stop_audio():
 	play.icon = ICON_PLAY
 	pause.hide()
+	if speed_chip:
+		speed_chip.show()
 	update_verse(tts_index, false)
 
 func play_audio():
 	play.icon = ICON_CLOSE
+	if speed_chip:
+		speed_chip.hide()
 	pause.show()
 	pause.icon = ICON_PAUSE
 
