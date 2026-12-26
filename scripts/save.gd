@@ -2,10 +2,12 @@ extends Resource
 class_name NovelSave
 
 const MAX_HISTORY_ENTRIES: int = 200
+const TEMP_NOVELS_DIR: String = "user://temp_novels"
 
 @export var novels: Dictionary[String, NovelData] = {} # novel path to the website -> NovelData
 @export var settings: Dictionary[String, Variant] = {}
 @export var history: Array[Dictionary] = []
+@export var temp_chapters: Dictionary = {} # "novel_key:chapter" -> { novel_key, chapter, path, size_bytes, last_access }
 
 func record_history(novel_key: String, novel_name: String, chapter: int, timestamp: int = -1) -> void:
 	if novel_key.is_empty():
@@ -104,3 +106,110 @@ func delete_directory(path: String) -> void:
 		print("Deleted:", path)
 	else:
 		print("Directory not found:", path)
+
+func _temp_key(novel_key: String, chapter: int) -> String:
+	return "%s:%d" % [novel_key, chapter]
+
+func save_temp_chapter_text(novel_key: String, chapter: int, content: String, max_pool_mb: int = 50) -> String:
+	var folder_path: String = "%s/%s" % [TEMP_NOVELS_DIR, novel_key]
+	var dir := DirAccess.open("user://")
+	if dir and not dir.dir_exists(folder_path):
+		dir.make_dir_recursive(folder_path)
+	var file_path: String = "%s/chapter_%d.txt" % [folder_path, chapter]
+	var file := FileAccess.open(file_path, FileAccess.WRITE)
+	if file == null:
+		push_error("Failed to write temp chapter %d of %s" % [chapter, novel_key])
+		return ""
+	file.store_string(content)
+	file.close()
+	var size_bytes: int = content.to_utf8_buffer().size()
+	temp_chapters[_temp_key(novel_key, chapter)] = {
+		"novel_key": novel_key,
+		"chapter": chapter,
+		"path": file_path,
+		"size_bytes": size_bytes,
+		"last_access": int(Time.get_unix_time_from_system()),
+	}
+	enforce_temp_pool_limit(max_pool_mb)
+	return file_path
+
+func has_any_chapter(novel_key: String, chapter: int) -> bool:
+	return not get_any_chapter_path(novel_key, chapter).is_empty()
+
+func get_any_chapter_path(novel_key: String, chapter: int) -> String:
+	if novels.has(novel_key):
+		var nd: NovelData = novels[novel_key]
+		if nd and nd.chapters.has(chapter):
+			var perm_path: String = str(nd.chapters[chapter])
+			if not perm_path.is_empty() and FileAccess.file_exists(perm_path):
+				return perm_path
+	var tk: String = _temp_key(novel_key, chapter)
+	if temp_chapters.has(tk):
+		var entry: Dictionary = temp_chapters[tk]
+		var tp: String = str(entry.get("path", ""))
+		if not tp.is_empty() and FileAccess.file_exists(tp):
+			entry["last_access"] = int(Time.get_unix_time_from_system())
+			return tp
+		temp_chapters.erase(tk)
+	return ""
+
+func load_any_chapter_text(novel_key: String, chapter: int) -> String:
+	var file_path: String = get_any_chapter_path(novel_key, chapter)
+	if file_path.is_empty():
+		return ""
+	var file := FileAccess.open(file_path, FileAccess.READ)
+	if file:
+		var content: String = file.get_as_text()
+		file.close()
+		return content
+	return ""
+
+func get_temp_pool_bytes() -> int:
+	var total: int = 0
+	var stale_keys: Array[String] = []
+	for k in temp_chapters.keys():
+		var entry = temp_chapters[k]
+		if typeof(entry) != TYPE_DICTIONARY:
+			stale_keys.append(str(k))
+			continue
+		var tp: String = str(entry.get("path", ""))
+		if tp.is_empty() or not FileAccess.file_exists(tp):
+			stale_keys.append(str(k))
+			continue
+		total += int(entry.get("size_bytes", 0))
+	for sk in stale_keys:
+		temp_chapters.erase(sk)
+	return total
+
+func enforce_temp_pool_limit(max_pool_mb: int) -> int:
+	var max_bytes: int = max(1, max_pool_mb) * 1024 * 1024
+	return enforce_temp_pool_limit_bytes(max_bytes)
+
+func enforce_temp_pool_limit_bytes(max_bytes: int) -> int:
+	var total: int = get_temp_pool_bytes()
+	if total <= max_bytes:
+		return 0
+	var entries: Array[Dictionary] = []
+	for k in temp_chapters.keys():
+		var e: Dictionary = temp_chapters[k]
+		entries.append({ "key": str(k), "last_access": int(e.get("last_access", 0)), "path": str(e.get("path", "")), "size_bytes": int(e.get("size_bytes", 0)) })
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["last_access"]) < int(b["last_access"])
+	)
+	var evicted: int = 0
+	for item in entries:
+		if total <= max_bytes:
+			break
+		var tp: String = str(item["path"])
+		if not tp.is_empty() and FileAccess.file_exists(tp):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(tp))
+		temp_chapters.erase(item["key"])
+		total -= int(item["size_bytes"])
+		evicted += 1
+	return evicted
+
+func clear_temp_pool() -> int:
+	var count: int = temp_chapters.size()
+	temp_chapters.clear()
+	delete_directory(TEMP_NOVELS_DIR)
+	return count

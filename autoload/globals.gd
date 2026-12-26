@@ -11,6 +11,8 @@ var selected_chapter: int
 var max_chapters: int
 var voice_id
 var tts_model: BaseTTSModel = null
+var download_manager: DownloadManager = null
+var temp_novel_meta: Dictionary = {} # novel_key -> NovelData (for unsaved Browse novels)
 var _now_reading_pill: CanvasLayer = null
 #var loaded: String
 
@@ -23,9 +25,19 @@ func _ready() -> void:
 	var auto_res: Dictionary = LibraryBackupManager.check_and_run_auto_backup(novel_data)
 	if auto_res.get("ran", false) and auto_res.get("ok", false):
 		save_info()
+	if download_manager == null:
+		download_manager = DownloadManager.new()
+		add_child(download_manager)
 	if _now_reading_pill == null:
 		_now_reading_pill = NOW_READING_PILL_SCENE.instantiate()
 		add_child(_now_reading_pill)
+
+func get_novel_data_any(novel_key: String) -> NovelData:
+	if novel_data and novel_data.novels.has(novel_key):
+		return novel_data.novels[novel_key]
+	if temp_novel_meta.has(novel_key):
+		return temp_novel_meta[novel_key]
+	return null
 
 func get_tts_model() -> BaseTTSModel:
 	if tts_model == null:
