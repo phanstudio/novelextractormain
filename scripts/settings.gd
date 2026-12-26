@@ -33,11 +33,26 @@ extends Page
 const AUTO_BACKUP_KEYS: Array[String] = ["off", "daily", "weekly"]
 const INTERRUPT_MODES: Array[String] = ["pause", "duck", "keep"]
 const TEMP_POOL_SIZES_MB: Array[int] = [25, 50, 100, 250]
+const SETTINGS_TABS := [
+	{"id": "appearance", "label": "Appearance"},
+	{"id": "reader", "label": "Reader"},
+	{"id": "downloads", "label": "Downloads"},
+	{"id": "data", "label": "Data"},
+]
+const THEME_ORDER: Array[String] = ["dusk", "midnight", "parchment", "oled"]
+const FONT_ORDER: Array[String] = ["lora", "garamond", "inter"]
 
 var _voice_ids: PackedStringArray = PackedStringArray()
 var _export_as_zip: bool = true
 var _import_replace_mode: bool = false
 var _pending_confirm_action: Callable
+var _active_tab: String = "appearance"
+var _tab_buttons: Dictionary = {}
+var _theme_cards: Dictionary = {}
+var _appearance_extras: Control = null
+var _story_font_row: Control = null
+var _story_font_option: OptionButton = null
+var _cover_pct_toggle: CheckButton = null
 
 func _ready() -> void:
 	window_expand.set_selected(Globals.novel_data.settings.get_or_add("window_expand", 2), true)
@@ -55,10 +70,194 @@ func _ready() -> void:
 	_sync_download_settings_ui()
 	_refresh_backups_list()
 	_refresh_storage_list()
+	_setup_tabbed_settings_ui()
+	_apply_theme()
+	_select_settings_tab("appearance")
+	if Globals and Globals.has_signal("theme_changed"):
+		Globals.theme_changed.connect(_apply_theme)
 	if Globals and Globals.download_manager:
 		if not Globals.download_manager.queue_updated.is_connected(_on_download_queue_updated):
 			Globals.download_manager.queue_updated.connect(_on_download_queue_updated)
 		_on_download_queue_updated(Globals.download_manager.get_pending_count(), Globals.download_manager.get_status_text())
+
+func _setup_tabbed_settings_ui() -> void:
+	var main_vbox := get_node_or_null("MarginContainer/Main") as VBoxContainer
+	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
+	if main_vbox == null or list_vbox == null:
+		return
+
+	# Horizontal Pill Tab Bar right under the title
+	var tab_scroll := ScrollContainer.new()
+	tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tab_scroll.custom_minimum_size = Vector2(0, 42)
+	var tab_hbox := HBoxContainer.new()
+	tab_hbox.add_theme_constant_override("separation", 6)
+	tab_scroll.add_child(tab_hbox)
+
+	for tab_def in SETTINGS_TABS:
+		var tid: String = str(tab_def["id"])
+		var btn := Button.new()
+		btn.text = str(tab_def["label"])
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(74, 34)
+		btn.add_theme_font_size_override("font_size", 12)
+		btn.pressed.connect(_select_settings_tab.bind(tid))
+		tab_hbox.add_child(btn)
+		_tab_buttons[tid] = btn
+
+	main_vbox.add_child(tab_scroll)
+	main_vbox.move_child(tab_scroll, 1)
+
+	# Appearance extras: 2x2 Whole-App Theme Cards + Show % on Covers toggle
+	var app_box := VBoxContainer.new()
+	app_box.add_theme_constant_override("separation", 12)
+	var theme_hdr := Label.new()
+	theme_hdr.text = "APP THEME"
+	theme_hdr.add_theme_font_size_override("font_size", 11)
+	theme_hdr.name = "ThemeHeaderLabel"
+	app_box.add_child(theme_hdr)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	app_box.add_child(grid)
+
+	for tid in THEME_ORDER:
+		var pal: Dictionary = AppTheme.THEMES[tid]
+		var card := Button.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 56)
+		card.focus_mode = Control.FOCUS_NONE
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.text = "%s\n%s" % [str(pal["label"]), str(pal["subtitle"])]
+		card.add_theme_font_size_override("font_size", 12)
+		card.pressed.connect(func(): Globals.set_app_theme_id(tid))
+		grid.add_child(card)
+		_theme_cards[tid] = card
+
+	var pct_row := HBoxContainer.new()
+	var pct_lbl := Label.new()
+	pct_lbl.text = "Show % on Covers"
+	pct_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pct_row.add_child(pct_lbl)
+	_cover_pct_toggle = CheckButton.new()
+	_cover_pct_toggle.set_pressed_no_signal(Globals.get_show_cover_percentage())
+	_cover_pct_toggle.toggled.connect(func(on: bool): Globals.set_show_cover_percentage(on))
+	pct_row.add_child(_cover_pct_toggle)
+	app_box.add_child(pct_row)
+
+	_appearance_extras = app_box
+	list_vbox.add_child(app_box)
+	list_vbox.move_child(app_box, 0)
+
+	# Reader extra: Default Story Font row
+	var font_row := HBoxContainer.new()
+	var font_lbl := Label.new()
+	font_lbl.text = "Default Story Font"
+	font_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	font_row.add_child(font_lbl)
+	_story_font_option = OptionButton.new()
+	_story_font_option.custom_minimum_size = Vector2(160, 38)
+	for fid in FONT_ORDER:
+		_story_font_option.add_item(str(AppTheme.STORY_FONTS[fid]["label"]))
+	_story_font_option.select(max(0, FONT_ORDER.find(Globals.get_story_font_id())))
+	_story_font_option.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < FONT_ORDER.size():
+			Globals.set_story_font_id(FONT_ORDER[idx])
+	)
+	font_row.add_child(_story_font_option)
+	_story_font_row = font_row
+	list_vbox.add_child(font_row)
+	var r_hdr := list_vbox.get_node_or_null("ReadingDefaultsHeader")
+	if r_hdr:
+		list_vbox.move_child(font_row, r_hdr.get_index() + 1)
+
+func _select_settings_tab(tab_id: String) -> void:
+	_active_tab = tab_id
+	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
+	if list_vbox == null:
+		return
+
+	var tab_groups := {
+		"appearance": ["DisplayHeader", "WindowExpand", "ImmersiveModeRow"],
+		"reader": [
+			"ReadingDefaultsHeader", "DefaultVoiceRow", "DefaultSpeedRow", "DefaultPitchRow",
+			"DefaultTtsVolRow", "DefaultSampleButton", "DefaultCallRow", "DefaultAudioRow",
+			"DefaultAlignRow", "DefaultSkipRow"
+		],
+		"downloads": [
+			"SmartDownloadPermRow", "TempPoolSizeRow", "DownloadQueueLabel",
+			"DownloadQueueButtons", "ClearTempCacheButton"
+		],
+		"data": [
+			"ExportImportHeader", "ExportButtons", "ImportButtons",
+			"BackupHeader", "AutoBackupRow", "IncludeChaptersRow", "CreateBackupButton",
+			"BackupsTitle", "BackupsList", "StorageHeader", "StorageSummaryLabel",
+			"ClearAllDownloadsButton", "StorageList", "CloudSaveHeader", "CloudSaveDesc", "CloudSaveButton"
+		],
+	}
+
+	var allowed: Array = tab_groups.get(tab_id, [])
+	for child in list_vbox.get_children():
+		if child == _appearance_extras:
+			child.visible = (tab_id == "appearance")
+		elif child == _story_font_row:
+			child.visible = (tab_id == "reader")
+		elif child is HSeparator:
+			child.visible = false
+		else:
+			child.visible = (child.name in allowed)
+	_style_tab_buttons()
+
+func _style_tab_buttons() -> void:
+	var p := AppTheme.get_palette()
+	for tid in _tab_buttons.keys():
+		var btn := _tab_buttons[tid] as Button
+		if btn == null:
+			continue
+		if tid == _active_tab:
+			AppTheme.style_primary_button(btn, 18)
+		else:
+			btn.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 18, 12.0, 6.0, p["hairline"], 1))
+			btn.add_theme_stylebox_override("hover", AppTheme.make_flat(p["surface2"], 18, 12.0, 6.0, p["hairline"], 1))
+			btn.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent_soft"], 18, 12.0, 6.0))
+			btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+			btn.add_theme_color_override("font_color", p["muted"])
+			btn.add_theme_color_override("font_hover_color", p["fg"])
+
+func _apply_theme() -> void:
+	var p := AppTheme.get_palette()
+	var outer := get_node_or_null("MarginContainer") as PanelContainer
+	if outer:
+		outer.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 16.0, 12.0))
+	var inner := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer") as PanelContainer
+	if inner:
+		inner.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 2.0, 6.0))
+	var title_lbl := get_node_or_null("MarginContainer/Main/title/Label") as Label
+	if title_lbl:
+		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		AppTheme.style_editorial_header(title_lbl, 25)
+	if clear_temp_cache_btn:
+		AppTheme.style_danger_button(clear_temp_cache_btn, 12)
+	if clear_all_downloads_btn:
+		AppTheme.style_danger_button(clear_all_downloads_btn, 12)
+	var cur_tid: String = Globals.get_app_theme_id()
+	for tid in _theme_cards.keys():
+		var card := _theme_cards[tid] as Button
+		if card == null:
+			continue
+		var tpal: Dictionary = AppTheme.THEMES[tid]
+		var is_cur: bool = (tid == cur_tid)
+		var border_col: Color = tpal["accent"] if is_cur else tpal["hairline"]
+		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["surface"], 12, 12.0, 8.0, border_col, 2 if is_cur else 1))
+		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["surface2"], 12, 12.0, 8.0, tpal["accent"], 2))
+		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["surface2"], 12, 12.0, 8.0, tpal["accent"], 2))
+		card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		card.add_theme_color_override("font_color", tpal["fg"])
+		card.add_theme_color_override("font_hover_color", tpal["fg"])
+		card.add_theme_color_override("font_pressed_color", tpal["accent"])
+	_style_tab_buttons()
 
 func _on_window_expand_item_selected(index: int) -> void:
 	get_window().content_scale_factor = window_expand.get_text_from_index(index).to_float()
