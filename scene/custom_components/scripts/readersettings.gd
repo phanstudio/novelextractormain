@@ -44,13 +44,13 @@ func _inject_grabber_handle() -> void:
 	var root_vbox := get_node_or_null("PanelContainer/SafeMargin/RootVBox") as VBoxContainer
 	if root_vbox == null or _grabber_bar != null:
 		return
-	var wrap := CenterContainer.new()
-	wrap.custom_minimum_size = Vector2(0, 10)
+	var grabber_wrap := CenterContainer.new()
+	grabber_wrap.custom_minimum_size = Vector2(0, 10)
 	_grabber_bar = Panel.new()
 	_grabber_bar.custom_minimum_size = Vector2(40, 4)
-	wrap.add_child(_grabber_bar)
-	root_vbox.add_child(wrap)
-	root_vbox.move_child(wrap, 0)
+	grabber_wrap.add_child(_grabber_bar)
+	root_vbox.add_child(grabber_wrap)
+	root_vbox.move_child(grabber_wrap, 0)
 
 func open_sheet() -> void:
 	visible = true

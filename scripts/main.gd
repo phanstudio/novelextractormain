@@ -40,13 +40,13 @@ func _setup_responsive_grid() -> void:
 	saved.get_parent().add_child(_responsive_grid)
 	saved.get_parent().move_child(_responsive_grid, saved.get_index())
 
-func _calc_columns_and_width(view_mode: String, layout_mode: String) -> Dictionary:
+func _calc_columns_and_width(view_mode: String, lib_layout: String) -> Dictionary:
 	var avail_w: float = _scroll_container.size.x if (_scroll_container and _scroll_container.size.x > 80.0) else get_viewport_rect().size.x - 32.0
 	avail_w = maxf(avail_w, 260.0)
 	var cols: int = 3
-	if layout_mode == "2col":
+	if lib_layout == "2col":
 		cols = 2
-	elif layout_mode == "3col":
+	elif lib_layout == "3col":
 		cols = 3
 	else:
 		var target_w: float = 112.0 if view_mode == "compact" else 148.0
@@ -58,8 +58,8 @@ func _update_responsive_columns() -> void:
 	if _responsive_grid == null or not _responsive_grid.visible:
 		return
 	var view_mode: String = Globals.get_library_view_mode()
-	var layout_mode: String = Globals.get_library_layout_mode()
-	var info := _calc_columns_and_width(view_mode, layout_mode)
+	var lib_layout: String = Globals.get_library_layout_mode()
+	var info := _calc_columns_and_width(view_mode, lib_layout)
 	_responsive_grid.columns = int(info["cols"])
 	var card_w: float = float(info["card_w"])
 	for child in _responsive_grid.get_children():
@@ -122,9 +122,9 @@ func _reload() -> void:
 			child.queue_free()
 
 	var mode: String = Globals.get_library_view_mode()
-	var layout_mode: String = Globals.get_library_layout_mode()
+	var lib_layout: String = Globals.get_library_layout_mode()
 	var is_list: bool = (mode == "list")
-	var use_centered_flow: bool = (not is_list) and (layout_mode == "centered")
+	var use_centered_flow: bool = (not is_list) and (lib_layout == "centered")
 
 	saved.visible = use_centered_flow
 	if use_centered_flow:
@@ -133,8 +133,10 @@ func _reload() -> void:
 	if _responsive_grid:
 		_responsive_grid.visible = (not is_list) and (not use_centered_flow)
 
-	var target_container: Container = saved_list if is_list else (saved if use_centered_flow else _responsive_grid)
-	var grid_info := _calc_columns_and_width(mode, layout_mode)
+	var target_container: Container = saved_list
+	if not is_list:
+		target_container = saved if use_centered_flow else _responsive_grid
+	var grid_info := _calc_columns_and_width(mode, lib_layout)
 	if _responsive_grid and _responsive_grid.visible:
 		_responsive_grid.columns = int(grid_info["cols"])
 

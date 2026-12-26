@@ -56,7 +56,14 @@ var _story_font_option: OptionButton = null
 var _cover_pct_toggle: CheckButton = null
 var _read_aloud_toggle: CheckButton = null
 var _library_layout_option: OptionButton = null
+var _export_include_chapters_toggle: CheckButton = null
 var _segmented_wrap: PanelContainer = null
+var _toast_panel: PanelContainer = null
+var _toast_label: Label = null
+var _toast_bar: ProgressBar = null
+var _toast_tween: Tween = null
+var _import_mode_dialog: AcceptDialog = null
+var _pending_import_path: String = ""
 
 func _ready() -> void:
 	_populate_window_expand_options()
@@ -156,23 +163,14 @@ func _setup_tabbed_settings_ui() -> void:
 	# --- 1. APPEARANCE TAB ---
 	var app_page: VBoxContainer = _tab_pages["appearance"]
 	app_page.add_child(_make_section_header("App Theme"))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	app_page.add_child(grid)
+	var swatch_row := HBoxContainer.new()
+	swatch_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	swatch_row.add_theme_constant_override("separation", 10)
+	app_page.add_child(swatch_row)
 	for tid in THEME_ORDER:
 		var pal: Dictionary = AppTheme.THEMES[tid]
-		var card := Button.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 56)
-		card.focus_mode = Control.FOCUS_NONE
-		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		card.text = "%s\n%s" % [str(pal["label"]), str(pal["subtitle"])]
-		card.add_theme_font_size_override("font_size", 12)
-		card.pressed.connect(func(): Globals.set_app_theme_id(tid))
-		grid.add_child(card)
+		var card := _build_tachiyomi_theme_swatch(tid, pal)
+		swatch_row.add_child(card)
 		_theme_cards[tid] = card
 
 	app_page.add_child(_make_section_header("Display & Library"))
@@ -302,8 +300,39 @@ func _setup_tabbed_settings_ui() -> void:
 	var dt_c1 := _make_inset_card()
 	dt_page.add_child(dt_c1["card"])
 	var dt_b1: VBoxContainer = dt_c1["box"]
-	_move_existing(list_vbox, "ExportButtons", dt_b1)
-	_move_existing(list_vbox, "ImportButtons", dt_b1)
+
+	# Unified Export toggle (ON = .zip with chapters, OFF = lightweight .json)
+	var exp_tog_row := HBoxContainer.new()
+	var exp_tog_lbl := Label.new()
+	exp_tog_lbl.text = "Include Chapters (.zip)"
+	exp_tog_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exp_tog_row.add_child(exp_tog_lbl)
+	_export_include_chapters_toggle = CheckButton.new()
+	_export_include_chapters_toggle.set_pressed_no_signal(true)
+	exp_tog_row.add_child(_export_include_chapters_toggle)
+	dt_b1.add_child(exp_tog_row)
+
+	var unified_transfer_row := HBoxContainer.new()
+	unified_transfer_row.add_theme_constant_override("separation", 8)
+	var unified_export_btn := Button.new()
+	unified_export_btn.name = "UnifiedExportButton"
+	unified_export_btn.text = "Export Library"
+	unified_export_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	unified_export_btn.custom_minimum_size = Vector2(0, 42)
+	unified_export_btn.focus_mode = Control.FOCUS_NONE
+	unified_export_btn.theme_type_variation = &"PrimaryButton"
+	unified_export_btn.pressed.connect(_on_unified_export_pressed)
+	unified_transfer_row.add_child(unified_export_btn)
+
+	var unified_import_btn := Button.new()
+	unified_import_btn.name = "UnifiedImportButton"
+	unified_import_btn.text = "Import Library"
+	unified_import_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	unified_import_btn.custom_minimum_size = Vector2(0, 42)
+	unified_import_btn.focus_mode = Control.FOCUS_NONE
+	unified_import_btn.pressed.connect(_on_unified_import_pressed)
+	unified_transfer_row.add_child(unified_import_btn)
+	dt_b1.add_child(unified_transfer_row)
 
 	dt_page.add_child(_make_section_header("Backup & Restore"))
 	var dt_c2 := _make_inset_card()
@@ -331,12 +360,172 @@ func _setup_tabbed_settings_ui() -> void:
 	_move_existing(list_vbox, "CloudSaveDesc", dt_b4)
 	_move_existing(list_vbox, "CloudSaveButton", dt_b4)
 
+	# Clean Cloud Sync card (restore crisp secondary button look)
+	var cloud_btn := dt_b4.get_node_or_null("CloudSaveButton") as Button
+	if cloud_btn:
+		cloud_btn.disabled = false
+		cloud_btn.focus_mode = Control.FOCUS_NONE
+		cloud_btn.custom_minimum_size = Vector2(0, 40)
+		cloud_btn.pressed.connect(func(): _show_status("Cloud Sync is coming in a future update."))
+
+	# Setup disappearing toast + unified import mode choice dialog
+	_setup_toast_ui()
+	_setup_import_mode_dialog()
+
 	# Hide leftover ungrouped legacy headers/separators and mount the 4 clean pages
 	for leftover in list_vbox.get_children():
 		leftover.visible = false
 	for tab_def in SETTINGS_TABS:
 		var tid: String = str(tab_def["id"])
 		list_vbox.add_child(_tab_pages[tid])
+
+func _build_tachiyomi_theme_swatch(tid: String, pal: Dictionary) -> Button:
+	var btn := Button.new()
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0, 96)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = str(pal["label"])
+	btn.pressed.connect(func(): Globals.set_app_theme_id(tid))
+
+	var inner := MarginContainer.new()
+	inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_theme_constant_override("margin_left", 8)
+	inner.add_theme_constant_override("margin_top", 8)
+	inner.add_theme_constant_override("margin_right", 8)
+	inner.add_theme_constant_override("margin_bottom", 8)
+	btn.add_child(inner)
+
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 6)
+	inner.add_child(v)
+
+	# Mini header bar
+	var top_bar := Panel.new()
+	top_bar.custom_minimum_size = Vector2(0, 8)
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_theme_stylebox_override("panel", AppTheme.make_flat(pal["fg"], 4, 0.0, 0.0))
+	v.add_child(top_bar)
+
+	# Mini 2-book cover preview with accent badge
+	var covers := HBoxContainer.new()
+	covers.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	covers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	covers.add_theme_constant_override("separation", 5)
+	v.add_child(covers)
+
+	var c1 := Panel.new()
+	c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c1.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c1.add_theme_stylebox_override("panel", AppTheme.make_flat(pal["surface2"], 5, 0.0, 0.0))
+	var badge := Panel.new()
+	badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	badge.offset_left = 3.0
+	badge.offset_top = 3.0
+	badge.offset_right = 15.0
+	badge.offset_bottom = 11.0
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_stylebox_override("panel", AppTheme.make_flat(pal["accent"], 3, 0.0, 0.0))
+	c1.add_child(badge)
+	covers.add_child(c1)
+
+	var c2 := Panel.new()
+	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c2.add_theme_stylebox_override("panel", AppTheme.make_flat(pal["surface"], 5, 0.0, 0.0))
+	covers.add_child(c2)
+
+	# Mini pill dock at bottom
+	var mini_dock := Panel.new()
+	mini_dock.custom_minimum_size = Vector2(0, 10)
+	mini_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini_dock.add_theme_stylebox_override("panel", AppTheme.make_flat(pal["accent"], 5, 0.0, 0.0))
+	v.add_child(mini_dock)
+
+	return btn
+
+func _setup_toast_ui() -> void:
+	if _toast_panel != null:
+		return
+	_toast_panel = PanelContainer.new()
+	_toast_panel.visible = false
+	_toast_panel.z_index = 40
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_toast_panel.offset_left = 20.0
+	_toast_panel.offset_right = -20.0
+	_toast_panel.offset_top = -78.0
+	_toast_panel.offset_bottom = -14.0
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 6)
+	_toast_panel.add_child(vbox)
+
+	_toast_label = Label.new()
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_label.add_theme_font_size_override("font_size", 12)
+	vbox.add_child(_toast_label)
+
+	_toast_bar = ProgressBar.new()
+	_toast_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_bar.show_percentage = false
+	_toast_bar.custom_minimum_size = Vector2(0, 3)
+	_toast_bar.min_value = 0.0
+	_toast_bar.max_value = 100.0
+	_toast_bar.value = 100.0
+	vbox.add_child(_toast_bar)
+
+	add_child(_toast_panel)
+
+func _setup_import_mode_dialog() -> void:
+	if _import_mode_dialog != null:
+		return
+	_import_mode_dialog = AcceptDialog.new()
+	_import_mode_dialog.title = "Import Library"
+	_import_mode_dialog.dialog_text = "How should this file be imported?"
+	_import_mode_dialog.ok_button_text = "Merge"
+	_import_mode_dialog.add_button("Replace All", true, "replace")
+	_import_mode_dialog.add_cancel_button("Cancel")
+	_import_mode_dialog.confirmed.connect(func(): _run_import_with_mode(false))
+	_import_mode_dialog.custom_action.connect(func(action: StringName):
+		if action == &"replace":
+			_import_mode_dialog.hide()
+			_run_import_with_mode(true)
+	)
+	add_child(_import_mode_dialog)
+
+func _on_unified_export_pressed() -> void:
+	var with_chaps: bool = _export_include_chapters_toggle.button_pressed if _export_include_chapters_toggle else true
+	if with_chaps:
+		_on_export_zip_button_pressed()
+	else:
+		_on_export_json_button_pressed()
+
+func _on_unified_import_pressed() -> void:
+	_pending_import_path = ""
+	import_dialog.current_dir = LibraryBackupManager.get_default_export_dir()
+	import_dialog.popup_centered()
+
+func _run_import_with_mode(replace_mode: bool) -> void:
+	if _pending_import_path.is_empty():
+		return
+	var res: Dictionary = LibraryBackupManager.import_library(Globals.novel_data, _pending_import_path, replace_mode)
+	_pending_import_path = ""
+	if res.get("ok", false):
+		Globals.save_info()
+		Globals.apply_display_settings()
+		_show_status("Imported %d novel(s), %d chapter(s)." % [
+			int(res.get("novels_imported", 0)),
+			int(res.get("chapters_imported", 0)),
+		])
+	else:
+		_show_status("Import failed: %s" % str(res.get("error", "Unknown error")), true)
 
 func _select_settings_tab(tab_id: String) -> void:
 	_active_tab = tab_id
@@ -391,13 +580,12 @@ func _apply_theme() -> void:
 			continue
 		var tpal: Dictionary = AppTheme.THEMES[tid]
 		var is_cur: bool = (tid == cur_tid)
-		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["surface"], 14, 12.0, 8.0, tpal["accent"], 2 if is_cur else 0))
-		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["surface2"], 14, 12.0, 8.0, tpal["accent"], 2))
-		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["surface2"], 14, 12.0, 8.0, tpal["accent"], 2))
+		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["bg"], 14, 0.0, 0.0, tpal["accent"], 2 if is_cur else 0))
+		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["bg"], 14, 0.0, 0.0, tpal["accent"], 2))
+		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["bg"], 14, 0.0, 0.0, tpal["accent"], 2))
 		card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		card.add_theme_color_override("font_color", tpal["fg"])
-		card.add_theme_color_override("font_hover_color", tpal["fg"])
-		card.add_theme_color_override("font_pressed_color", tpal["accent"])
+	if _toast_panel:
+		AppTheme.apply_glassmorphic(_toast_panel, 16.0, 14.0, 10.0)
 	_style_tab_buttons()
 
 func _populate_window_expand_options() -> void:
@@ -481,21 +669,11 @@ func _on_import_replace_button_pressed() -> void:
 	)
 
 func _on_import_file_selected(path: String) -> void:
-	var res: Dictionary = LibraryBackupManager.import_library(
-		Globals.novel_data,
-		path,
-		_import_replace_mode
-	)
-	if res.get("ok", false):
-		Globals.save_info()
-		Globals.apply_display_settings()
-		_show_status("Imported %d novel(s), %d chapter(s), %d history item(s)." % [
-			int(res.get("novels_imported", 0)),
-			int(res.get("chapters_imported", 0)),
-			int(res.get("history_imported", 0)),
-		])
+	_pending_import_path = path
+	if _import_mode_dialog:
+		_import_mode_dialog.popup_centered()
 	else:
-		_show_status("Import failed: %s" % str(res.get("error", "Unknown error")), true)
+		_run_import_with_mode(_import_replace_mode)
 
 func _on_create_backup_button_pressed() -> void:
 	var include_chaps: bool = include_chapters_toggle.button_pressed
@@ -616,9 +794,26 @@ func _on_confirm_action_dialog_confirmed() -> void:
 
 func _show_status(msg: String, is_error: bool = false) -> void:
 	if status_label:
-		status_label.text = msg
-		status_label.modulate = Color(0.95, 0.35, 0.38, 1.0) if is_error else Color(0.55, 0.92, 0.65, 1.0)
-		status_label.visible = not msg.is_empty()
+		status_label.visible = false
+	if msg.is_empty() or _toast_panel == null or _toast_label == null or _toast_bar == null:
+		return
+	var p := AppTheme.get_palette()
+	var bar_col: Color = p["danger"] if is_error else p["accent"]
+	_toast_label.text = msg
+	_toast_label.add_theme_color_override("font_color", p["danger"] if is_error else p["fg"])
+	_toast_bar.add_theme_stylebox_override("background", AppTheme.make_flat(p["surface2"], 2, 0.0, 0.0))
+	_toast_bar.add_theme_stylebox_override("fill", AppTheme.make_flat(bar_col, 2, 0.0, 0.0))
+	_toast_bar.value = 100.0
+
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_panel.visible = true
+	_toast_panel.modulate.a = 0.0
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
+	_toast_tween.tween_property(_toast_bar, "value", 0.0, 3.2)
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.22)
+	_toast_tween.tween_callback(func(): _toast_panel.visible = false)
 
 func _on_tab_container_tab_changed(tab: int) -> void:
 	if tab == get_index():

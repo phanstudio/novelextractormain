@@ -272,11 +272,19 @@ static func style_ghost_icon_button(btn: Button, accent: bool = false, theme_id:
 		return
 	var p := get_palette(theme_id)
 	var col: Color = p["accent"] if accent else p["fg"]
-	btn.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	# Match exact content_margin across normal/hover/pressed so icons NEVER shift or clip on hover
+	var empty_pad := StyleBoxEmpty.new()
+	empty_pad.content_margin_left = 6.0
+	empty_pad.content_margin_right = 6.0
+	empty_pad.content_margin_top = 6.0
+	empty_pad.content_margin_bottom = 6.0
+	btn.add_theme_stylebox_override("normal", empty_pad)
 	btn.add_theme_stylebox_override("hover", make_flat(p["surface2"], 20, 6.0, 6.0))
 	btn.add_theme_stylebox_override("pressed", make_flat(p["accent_soft"], 20, 6.0, 6.0))
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	btn.add_theme_color_override("font_color", col)
+	btn.add_theme_color_override("font_hover_color", p["fg"])
+	btn.add_theme_color_override("font_pressed_color", p["accent"])
 	btn.add_theme_color_override("icon_normal_color", col)
 	btn.add_theme_color_override("icon_hover_color", p["fg"])
 	btn.add_theme_color_override("icon_pressed_color", p["accent"])

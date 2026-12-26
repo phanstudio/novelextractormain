@@ -142,9 +142,14 @@ func _apply_theme() -> void:
 	if colorbg:
 		colorbg.color = p["bg"]
 	if top_bar_panel:
-		AppTheme.apply_glassmorphic(top_bar_panel, 24.0, 8.0, 4.0)
+		AppTheme.apply_glassmorphic(top_bar_panel, 24.0, 12.0, 6.0)
 	if bottom_bar_panel:
-		AppTheme.apply_glassmorphic(bottom_bar_panel, 28.0, 12.0, 6.0)
+		bottom_bar_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		bottom_bar_panel.custom_minimum_size = Vector2(310, 58)
+		AppTheme.apply_glassmorphic(bottom_bar_panel, 29.0, 16.0, 8.0)
+	if play:
+		play.custom_minimum_size = Vector2(42, 42)
+		AppTheme.style_primary_button(play, 21)
 	if chapter_num:
 		AppTheme.style_editorial_header(chapter_num, 15)
 		chapter_num.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

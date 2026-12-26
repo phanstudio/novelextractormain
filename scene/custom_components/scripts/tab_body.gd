@@ -59,9 +59,14 @@ func _ready() -> void:
 
 func _apply_theme() -> void:
 	var p := AppTheme.get_palette()
-	var active_sb := AppTheme.make_flat(p["accent_soft"], 22, 6.0, 5.0)
+	# Identical content_margins on inactive, hover, and active so icons & labels are dead-center and never jump
+	var active_sb := AppTheme.make_flat(p["accent_soft"], 22, 6.0, 7.0)
 	var inactive_sb := StyleBoxEmpty.new()
-	var hover_sb := AppTheme.make_flat(p["surface2"], 22, 6.0, 5.0)
+	inactive_sb.content_margin_left = 6.0
+	inactive_sb.content_margin_right = 6.0
+	inactive_sb.content_margin_top = 7.0
+	inactive_sb.content_margin_bottom = 7.0
+	var hover_sb := AppTheme.make_flat(p["surface2"], 22, 6.0, 7.0)
 
 	for child in get_children():
 		var btn := child as Button

@@ -228,7 +228,9 @@ func _clear_browse_items() -> void:
 		i.queue_free()
 
 func load_item(list:Array):
-	var target: Container = _browse_grid if _browse_grid != null else novel_holder
+	var target: Container = novel_holder
+	if _browse_grid != null:
+		target = _browse_grid
 	var info := _calc_browse_grid()
 	if _browse_grid:
 		_browse_grid.columns = int(info["cols"])

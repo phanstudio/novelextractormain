@@ -12,8 +12,8 @@ const PAUSE_ICON = preload("res://assets/svg/luxury/pause_thin.svg")
 
 const COLLAPSED_HALF_W := 42.0
 const COLLAPSED_H := 28.0
-const EXPANDED_HALF_W := 134.0
-const EXPANDED_H := 64.0
+const EXPANDED_HALF_W := 148.0
+const EXPANDED_H := 72.0
 
 var _top_offset: float = 8.0
 var _tween: Tween
@@ -36,8 +36,8 @@ func _apply_theme() -> void:
 	if pill == null:
 		return
 	var p := AppTheme.get_palette()
-	var radius: float = 22.0 if _expanded else 14.0
-	AppTheme.apply_glassmorphic(pill, radius, 12.0 if _expanded else 10.0, 8.0 if _expanded else 3.0)
+	var radius: float = 24.0 if _expanded else 14.0
+	AppTheme.apply_glassmorphic(pill, radius, 16.0 if _expanded else 10.0, 10.0 if _expanded else 3.0)
 	if compact_button:
 		compact_button.add_theme_color_override("font_color", p["fg"])
 		compact_button.add_theme_color_override("font_hover_color", p["accent"])

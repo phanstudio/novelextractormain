@@ -14,7 +14,9 @@ func _ready() -> void:
 		prev_button.pressed.connect(on_prev_pressed)
 
 func on_next_pressed():
-	get_tree().change_scene_to_file(next_page)
+	if not next_page.is_empty():
+		get_tree().change_scene_to_file(next_page)
 
 func on_prev_pressed():
-	get_tree().change_scene_to_file(prev_page)
+	if not prev_page.is_empty():
+		get_tree().change_scene_to_file(prev_page)

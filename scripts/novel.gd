@@ -44,6 +44,8 @@ const ICON_BOOKMARK_OFF = preload("res://assets/svg/luxury/bookmark_outline.svg"
 const ICON_REFRESH = preload("res://assets/svg/luxury/refresh_thin.svg")
 const ICON_SEARCH = preload("res://assets/svg/luxury/search_thin.svg")
 const ICON_FILTER = preload("res://assets/svg/luxury/filter_thin.svg")
+const ICON_SELECT = preload("res://assets/svg/luxury/select_thin.svg")
+const ICON_PLAY = preload("res://assets/svg/luxury/play_thin.svg")
 const ICON_BACK = preload("res://assets/svg/luxury/back_chevron.svg")
 const CHEVRON_UP = preload("res://assets/svg/chevron-up.svg")
 const CHEVRON_DOWN = preload("res://assets/svg/chevron-down.svg")
@@ -173,28 +175,34 @@ func _apply_theme() -> void:
 	if legacy_play_wrap:
 		legacy_play_wrap.visible = false
 
-	# Anchor currently_reading as a Tachiyomi bottom-right floating FAB ("Ch. 13")
+	# Anchor currently_reading as a Tachiyomi bottom-right floating FAB ("▶ Ch. 13")
 	if currently_reading:
 		if currently_reading.get_parent() != self:
 			currently_reading.reparent(self, false)
 		currently_reading.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		currently_reading.offset_left = -108.0
+		currently_reading.offset_left = -124.0
 		currently_reading.offset_top = -64.0
 		currently_reading.offset_right = -18.0
 		currently_reading.offset_bottom = -18.0
 		currently_reading.z_index = 15
-		currently_reading.custom_minimum_size = Vector2(90, 46)
-		var fab_sb := AppTheme.make_flat(p["accent"], 20, 16.0, 10.0)
+		currently_reading.custom_minimum_size = Vector2(106, 46)
+		currently_reading.icon = ICON_PLAY
+		currently_reading.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		currently_reading.add_theme_constant_override("h_separation", 6)
+		var fab_sb := AppTheme.make_flat(p["accent"], 22, 16.0, 10.0)
 		fab_sb.shadow_color = Color(0, 0, 0, 0.35)
 		fab_sb.shadow_size = 10
 		fab_sb.shadow_offset = Vector2(0, 4)
 		currently_reading.add_theme_stylebox_override("normal", fab_sb)
-		currently_reading.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 20, 16.0, 10.0))
-		currently_reading.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 20, 16.0, 10.0))
+		currently_reading.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 22, 16.0, 10.0))
+		currently_reading.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 22, 16.0, 10.0))
 		currently_reading.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		currently_reading.add_theme_color_override("font_color", p["accent_fg"])
 		currently_reading.add_theme_color_override("font_hover_color", p["accent_fg"])
 		currently_reading.add_theme_color_override("font_pressed_color", p["accent_fg"])
+		currently_reading.add_theme_color_override("icon_normal_color", p["accent_fg"])
+		currently_reading.add_theme_color_override("icon_hover_color", p["accent_fg"])
+		currently_reading.add_theme_color_override("icon_pressed_color", p["accent_fg"])
 		currently_reading.visible = not _select_mode
 
 	if _select_toggle_btn:
@@ -209,22 +217,22 @@ func _update_save_button_visual(in_lib: bool) -> void:
 	if save_button == null:
 		return
 	save_button.icon = ICON_BOOKMARK_ON if in_lib else ICON_BOOKMARK_OFF
-	save_button.text = "In library" if in_lib else "Add"
-	save_button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	save_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	save_button.add_theme_constant_override("h_separation", 6)
-	save_button.custom_minimum_size = Vector2(0, 36)
-	save_button.add_theme_font_size_override("font_size", 12)
+	save_button.text = ""
+	save_button.tooltip_text = "In library" if in_lib else "Add to library"
+	save_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	save_button.custom_minimum_size = Vector2(40, 40)
 	AppTheme.style_ghost_icon_button(save_button, in_lib)
 
 func _setup_select_ui() -> void:
-	# Add compact "Select" button beside the filter button in the Chapters header row
+	# Icon-only Select button beside the filter button in the Chapters header row
 	if filterbutton and filterbutton.get_parent() and _select_toggle_btn == null:
 		_select_toggle_btn = Button.new()
-		_select_toggle_btn.text = "Select"
+		_select_toggle_btn.text = ""
+		_select_toggle_btn.icon = ICON_SELECT
+		_select_toggle_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_select_toggle_btn.tooltip_text = "Select chapters"
 		_select_toggle_btn.focus_mode = Control.FOCUS_NONE
-		_select_toggle_btn.custom_minimum_size = Vector2(56, 36)
-		_select_toggle_btn.add_theme_font_size_override("font_size", 12)
+		_select_toggle_btn.custom_minimum_size = Vector2(40, 40)
 		_select_toggle_btn.pressed.connect(_toggle_select_mode)
 		filterbutton.get_parent().add_child(_select_toggle_btn)
 		filterbutton.get_parent().move_child(_select_toggle_btn, filterbutton.get_index())
@@ -303,7 +311,7 @@ func _toggle_select_mode() -> void:
 		if currently_reading:
 			currently_reading.visible = false
 		if _select_toggle_btn:
-			_select_toggle_btn.text = "Cancel"
+			_select_toggle_btn.tooltip_text = "Cancel selection"
 			AppTheme.style_ghost_icon_button(_select_toggle_btn, true)
 		_update_select_count()
 		_refresh_all_chapter_buttons()
@@ -316,7 +324,7 @@ func _exit_select_mode() -> void:
 	if currently_reading:
 		currently_reading.visible = true
 	if _select_toggle_btn:
-		_select_toggle_btn.text = "Select"
+		_select_toggle_btn.tooltip_text = "Select chapters"
 		AppTheme.style_ghost_icon_button(_select_toggle_btn, false)
 	_refresh_all_chapter_buttons()
 
@@ -408,15 +416,7 @@ func _update_next_chapter_cta() -> void:
 func _update_chapters_header(chap_num: int) -> void:
 	if not chapters:
 		return
-	if Globals.novel_data.novels.has(current_novel):
-		var nd: NovelData = Globals.novel_data.novels[current_novel]
-		var unread: int = nd.get_unread_count()
-		if unread > 0:
-			chapters.text = "%d chapters · %d unread" % [chap_num, unread]
-		else:
-			chapters.text = "%d chapters" % chap_num
-	else:
-		chapters.text = "%d chapters" % chap_num
+	chapters.text = "%d chapters" % chap_num
 
 func set_cover(img: Texture) -> void:
 	novel_cover.texture = img
