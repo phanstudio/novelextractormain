@@ -254,6 +254,10 @@ func _apply_theme() -> void:
 	if save_btn:
 		save_btn.custom_minimum_size = Vector2(120, 40)
 		AppTheme.style_primary_button(save_btn, 18)
+	if window_expand:
+		var opt := window_expand.get_node_or_null("OptionButton") as OptionButton
+		if opt:
+			opt.custom_minimum_size = Vector2(92, 38)
 	var cur_tid: String = Globals.get_app_theme_id()
 	for tid in _theme_cards.keys():
 		var card := _theme_cards[tid] as Button

@@ -162,6 +162,14 @@ func _apply_theme() -> void:
 	if expand_button:
 		AppTheme.style_ghost_icon_button(expand_button, false)
 
+	# Hide legacy red bottom-right play button so only our clean "Ch. X" FAB is shown
+	var legacy_play := get_node_or_null("MarginContainer/Novel/Control/play")
+	if legacy_play:
+		legacy_play.visible = false
+	var legacy_play_wrap := get_node_or_null("MarginContainer/Novel/Control")
+	if legacy_play_wrap:
+		legacy_play_wrap.visible = false
+
 	# Anchor currently_reading as a Tachiyomi bottom-right floating FAB ("Ch. 13")
 	if currently_reading:
 		if currently_reading.get_parent() != self:
@@ -199,6 +207,9 @@ func _update_save_button_visual(in_lib: bool) -> void:
 		return
 	save_button.icon = ICON_BOOKMARK_ON if in_lib else ICON_BOOKMARK_OFF
 	save_button.text = "In library" if in_lib else "Add"
+	save_button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	save_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	save_button.add_theme_constant_override("h_separation", 6)
 	save_button.custom_minimum_size = Vector2(0, 36)
 	save_button.add_theme_font_size_override("font_size", 12)
 	AppTheme.style_ghost_icon_button(save_button, in_lib)

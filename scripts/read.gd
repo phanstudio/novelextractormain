@@ -190,6 +190,8 @@ func _refresh_verse_styles() -> void:
 
 func _clear_reader_skeleton() -> void:
 	if _reader_skeleton and is_instance_valid(_reader_skeleton):
+		if _reader_skeleton.get_parent():
+			_reader_skeleton.get_parent().remove_child(_reader_skeleton)
 		_reader_skeleton.queue_free()
 	_reader_skeleton = null
 
@@ -271,6 +273,7 @@ func _on_smart_chapter_failed(novel_key: String, chapter: int, reason: String) -
 			update_max(tts_chunks.size())
 
 func update_max(new_max:int):
+	_clear_reader_skeleton()
 	var old_max:int = chapbody.get_child_count()
 	if old_max > new_max:
 		var to_remove = chapbody.get_children().slice(new_max, old_max)
@@ -283,7 +286,8 @@ func update_max(new_max:int):
 			create_verses(i)
 	for i in new_max:
 		var button = chapbody.get_child(i) as Button
-		button.text = tts_chunks[i]
+		if button:
+			button.text = tts_chunks[i]
 
 func create_verses(num:int):
 	var button = PassthroughButton.new()
