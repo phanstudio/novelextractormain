@@ -92,8 +92,11 @@ func _apply_theme() -> void:
 			child.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 0.0, 0.0))
 
 	# Strip old dark-blue chapter list wrapper panel so chapters sit directly on the canvas
+	# with bottom clearance so the floating "Ch. X" FAB never covers the last chapter
 	if body and body.get_parent() is PanelContainer:
-		(body.get_parent() as PanelContainer).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var ch_sb := StyleBoxEmpty.new()
+		ch_sb.content_margin_bottom = 76.0
+		(body.get_parent() as PanelContainer).add_theme_stylebox_override("panel", ch_sb)
 
 	# Compact Tachiyomi cover size (92x132) inside 8px rounded clip container + hero spacing
 	if novel_cover:
@@ -197,7 +200,7 @@ func _apply_theme() -> void:
 	if _select_toggle_btn:
 		AppTheme.style_ghost_icon_button(_select_toggle_btn, _select_mode)
 	if _select_bar:
-		_select_bar.add_theme_stylebox_override("panel", AppTheme.make_glass(24, 12.0, 8.0))
+		AppTheme.apply_glassmorphic(_select_bar, 24.0, 12.0, 8.0)
 	if body:
 		body.add_theme_constant_override("separation", 2)
 	_update_save_button_visual(Globals.novel_data.novels.has(current_novel))
