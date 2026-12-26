@@ -1,5 +1,6 @@
 extends Node
 signal display_settings_changed
+signal theme_changed
 
 const save_path: String = "user://save.tres"
 const WINDOW_EXPAND_SCALES: Array[float] = [1.0, 1.2, 1.5, 1.8, 2.0]
@@ -22,6 +23,7 @@ func _ready() -> void:
 	if voices.size() > 0:
 		voice_id = voices[0]
 	apply_display_settings()
+	apply_app_theme()
 	var auto_res: Dictionary = LibraryBackupManager.check_and_run_auto_backup(novel_data)
 	if auto_res.get("ran", false) and auto_res.get("ok", false):
 		save_info()
@@ -90,6 +92,66 @@ func set_immersive_mode(enabled: bool, persist: bool = true) -> void:
 	if DisplayServer.window_get_mode() != target_mode:
 		DisplayServer.window_set_mode(target_mode)
 	display_settings_changed.emit()
+
+func get_app_theme_id() -> String:
+	if novel_data == null:
+		return "dusk"
+	var tid: String = str(novel_data.settings.get("app_theme", "dusk"))
+	return tid if AppTheme.THEMES.has(tid) else "dusk"
+
+func set_app_theme_id(theme_id: String, persist: bool = true) -> void:
+	if not AppTheme.THEMES.has(theme_id):
+		return
+	if novel_data != null and persist:
+		novel_data.settings["app_theme"] = theme_id
+		save_info()
+	apply_app_theme()
+	theme_changed.emit()
+
+func apply_app_theme() -> void:
+	var tid: String = get_app_theme_id()
+	var t: Theme = AppTheme.build_godot_theme(tid)
+	if get_tree() and get_tree().root:
+		get_tree().root.theme = t
+	RenderingServer.set_default_clear_color(AppTheme.color("bg", tid))
+
+func get_story_font_id() -> String:
+	if novel_data == null:
+		return "lora"
+	var fid: String = str(novel_data.settings.get("story_font", "lora"))
+	return fid if AppTheme.STORY_FONTS.has(fid) else "lora"
+
+func set_story_font_id(font_id: String, persist: bool = true) -> void:
+	if not AppTheme.STORY_FONTS.has(font_id):
+		return
+	if novel_data != null and persist:
+		novel_data.settings["story_font"] = font_id
+		save_info()
+	theme_changed.emit()
+
+func get_show_cover_percentage() -> bool:
+	if novel_data == null:
+		return false
+	return bool(novel_data.settings.get("show_cover_percentage", false))
+
+func set_show_cover_percentage(enabled: bool, persist: bool = true) -> void:
+	if novel_data != null and persist:
+		novel_data.settings["show_cover_percentage"] = enabled
+		save_info()
+	theme_changed.emit()
+
+func get_library_view_mode() -> String:
+	if novel_data == null:
+		return "compact"
+	var mode: String = str(novel_data.settings.get("library_view_mode", "compact"))
+	return mode if mode in ["compact", "grid", "list"] else "compact"
+
+func set_library_view_mode(mode: String, persist: bool = true) -> void:
+	if not (mode in ["compact", "grid", "list"]):
+		return
+	if novel_data != null and persist:
+		novel_data.settings["library_view_mode"] = mode
+		save_info()
 
 func save_info() -> void:
 	save_novel_save(novel_data, save_path)
