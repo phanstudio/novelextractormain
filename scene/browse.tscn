@@ -260,20 +260,19 @@ size_flags_horizontal = 4
 size_flags_vertical = 6
 text = "Reload Page"
 
-[node name="Control" parent="." unique_id=2092900137 node_paths=PackedStringArray("prev_button") instance=ExtResource("3_55mb8")]
+[node name="Control" parent="." unique_id=2092900137 instance=ExtResource("3_55mb8")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 not_main = true
-next_page = ""
+next_page = "res://scene/read.tscn"
 prev_page = ""
-prev_button = NodePath("MarginContainer/Novel/ScrollContainer/body/currently_reading")
 
 [node name="currently_reading" parent="Control/MarginContainer/Novel/ScrollContainer/body" index="4"]
-visible = false
+visible = true
 
 [node name="play" parent="Control/MarginContainer/Novel/Control" index="0"]
-visible = false
+visible = true
 
 [node name="NovelRequest" type="HTTPRequest" parent="Control" unique_id=2056662693]
 unique_name_in_owner = true

@@ -57,6 +57,25 @@ func _ready():
 		save_button.pressed.connect(interact_with_lib)
 	filterbutton.get_popup().index_pressed.connect(_update_filter)
 	downloadbutton.get_popup().index_pressed.connect(_download_chapters)
+	if Globals and Globals.download_manager:
+		if not Globals.download_manager.chapter_downloaded.is_connected(_on_manager_chapter_downloaded):
+			Globals.download_manager.chapter_downloaded.connect(_on_manager_chapter_downloaded)
+
+func _exit_tree() -> void:
+	if Globals and Globals.download_manager:
+		if Globals.download_manager.chapter_downloaded.is_connected(_on_manager_chapter_downloaded):
+			Globals.download_manager.chapter_downloaded.disconnect(_on_manager_chapter_downloaded)
+
+func _on_manager_chapter_downloaded(novel_key: String, chapter: int, is_temp: bool) -> void:
+	if novel_key != current_novel:
+		return
+	if not is_temp and chapter not in download_list:
+		download_list.append(chapter)
+	var idx: int = chapter - 1
+	if idx >= 0 and idx < body.get_child_count():
+		var btn := body.get_child(idx) as Button
+		if btn:
+			_apply_chapter_button_style(btn, chapter, chapter in download_list)
 
 ## put things like name, url, cover and so on
 func _set_novel_properties(propeties:Dictionary):
@@ -156,7 +175,8 @@ func _apply_chapter_button_style(button: Button, chap_num: int, is_downloaded: b
 	else:
 		button.icon = DOWNLOAD
 	button.modulate = Color(0.62, 0.66, 0.76, 1.0) if is_read else Color(1.0, 1.0, 1.0, 1.0)
-	button.disabled = not is_downloaded
+	# All chapters remain clickable for Smart Downloading on demand.
+	button.disabled = false
 
 func create_chapters(key):
 	var chap_num: int = key + 1
@@ -165,9 +185,33 @@ func create_chapters(key):
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.pressed.connect(func(): Globals.selected_chapter = chap_num; self.on_next_pressed())
+	button.pressed.connect(func(): _open_chapter(chap_num))
 	_apply_chapter_button_style(button, chap_num, chap_num in download_list)
 	body.add_child(button)
+
+func _open_chapter(chap_num: int) -> void:
+	if current_novel.is_empty():
+		return
+	if not Globals.novel_data.novels.has(current_novel) and novel_data != null:
+		Globals.temp_novel_meta[current_novel] = novel_data
+	Globals.selected_novel = current_novel
+	Globals.selected_chapter = chap_num
+	if next_page.is_empty():
+		get_tree().change_scene_to_file("res://scene/read.tscn")
+	else:
+		self.on_next_pressed()
+
+func _ensure_saved_for_permanent_download() -> void:
+	if current_novel.is_empty():
+		return
+	if not Globals.novel_data.novels.has(current_novel):
+		if novel_cover and novel_cover.texture:
+			var img: Image = novel_cover.texture.get_image()
+			if img:
+				Globals.novel_data.save_image(novel_data, img, current_novel)
+		Globals.novel_data.novels[current_novel] = novel_data
+		save_button.icon = CIRCLE_CHECK_BIG
+		Globals.save_info()
 
 func update_chapters(index, disabled:bool = true):
 	var chap_num: int = index + 1
@@ -267,22 +311,26 @@ func process_update_request(_result, response_code, _headers, jsonbody):
 		print("show reload button and error screen")
 
 func _on_download_pressed() -> void:
-	var new_min: int = max(from.text.to_int(), 1)
-	var new_max: int = min(max(to.text.to_int(), new_min+1), chapters.text.to_int())
+	_ensure_saved_for_permanent_download()
+	var max_ch: int = max(1, novel_data.max_chapter_num if novel_data else body.get_child_count())
+	var new_min: int = clampi(from.text.to_int(), 1, max_ch)
+	var new_max: int = clampi(max(to.text.to_int(), new_min), new_min, max_ch)
 	from.text = str(new_min)
 	to.text = str(new_max)
-	for i in range(new_min, new_max+1):
-		if i not in download_queue:
-			download_queue.append(i) 
-			# add queues of a general que a processing linked to the various http requests
-	if !request_handeled:
-		send_post_request(current_novel, download_queue[0])
+	var chaps: Array[int] = []
+	for i in range(new_min, new_max + 1):
+		chaps.append(i)
+	if Globals and Globals.download_manager:
+		Globals.download_manager.enqueue_range(current_novel, chaps, false, 0)
 	customdownloadpopuup.hide()
 
 func _on_play_pressed() -> void:
-	if current_novel and Globals.novel_data.novels[current_novel].current_chapter != 0:
-		Globals.selected_chapter = Globals.novel_data.novels[current_novel].current_chapter
-		self.on_next_pressed()
+	if current_novel.is_empty():
+		return
+	var target_ch: int = 1
+	if Globals.novel_data.novels.has(current_novel) and Globals.novel_data.novels[current_novel].current_chapter > 0:
+		target_ch = Globals.novel_data.novels[current_novel].current_chapter
+	_open_chapter(target_ch)
 
 func _on_expand_button_toggled(toggled_on: bool) -> void:
 	if toggled_on:
@@ -310,7 +358,7 @@ func check_lib():
 		save_button.icon = BOOK_OPEN
 	novel_data = NovelData.new()
 
-func _download_chapters(id: int): # might have an error
+func _download_chapters(id: int):
 	var filters = downloadbutton.get_popup().get_item_text(id)
 	var download_amount = 0
 	match filters:
@@ -324,22 +372,26 @@ func _download_chapters(id: int): # might have an error
 			customdownloadpopuup.show()
 			return
 		"Delete Downloads":
+			if Globals.novel_data.novels.has(current_novel):
+				LibraryBackupManager.clear_novel_downloads(Globals.novel_data, current_novel)
+				download_list.clear()
+				Globals.save_info()
+				for idx in range(body.get_child_count()):
+					var btn := body.get_child(idx) as Button
+					if btn:
+						_apply_chapter_button_style(btn, idx + 1, false)
 			return
-	var download_max = download_queue.max()
+
+	_ensure_saved_for_permanent_download()
 	var chap_keys = novel_data.chapters.keys()
-	var chapter_max = chap_keys.max() if chap_keys.size() > 0 else 0
-	download_max = download_queue.max() if download_queue.size() > 0 else 0
-	var next = 1
-	if download_queue.size() > 0 or chapter_max == 0:
-		next += download_max #max(download_max, 1)
-	else:
-		next += chapter_max #max(chapter_max, )
-	
-	for i in range(next, min(next+download_amount, novel_data.max_chapter_num-1)):
-		if i not in download_queue:
-			download_queue.append(i)
-	if !request_handeled:
-		send_post_request(current_novel, download_queue[0])
+	var chapter_max: int = chap_keys.max() if chap_keys.size() > 0 else 0
+	var next_ch: int = chapter_max + 1
+	var max_ch: int = max(1, novel_data.max_chapter_num)
+	var chaps: Array[int] = []
+	for i in range(next_ch, min(next_ch + download_amount, max_ch + 1)):
+		chaps.append(i)
+	if Globals and Globals.download_manager and not chaps.is_empty():
+		Globals.download_manager.enqueue_range(current_novel, chaps, false, 0)
 
 func handle_back_request() -> void:
 	if cover_full_view and cover_full_view.visible:

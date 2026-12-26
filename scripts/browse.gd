@@ -96,6 +96,7 @@ func process_novel_info_request(_result, response_code, _headers, jsonbody):
 			"status": info["status"],
 			"author": info["author"],
 		})
+		Globals.temp_novel_meta[control.current_novel] = control.novel_data
 		novel_loading.hide()
 		control.show() # or loading view
 		return
@@ -150,6 +151,7 @@ func _open_novel(info, img):
 		control._set_novel_properties({
 			"name": info["name"],
 		})
+		Globals.temp_novel_meta[control.current_novel] = control.novel_data
 	else: # load and store approriately
 		control.genrate_from_novel_url(control.current_novel)
 		novel_texture = img
