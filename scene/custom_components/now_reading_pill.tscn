@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scene/custom_components/scripts/now_reading_pill.gd" id="1_pill"]
-[ext_resource type="Texture2D" uid="uid://d63x7a0s5p6y8" path="res://assets/svg/play.svg" id="2_play"]
+[ext_resource type="Texture2D" path="res://assets/svg/play.svg" id="2_play"]
 [ext_resource type="Texture2D" uid="uid://bcrkgncj31yaj" path="res://assets/svg/x.svg" id="3_close"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glass"]
