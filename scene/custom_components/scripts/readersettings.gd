@@ -24,10 +24,71 @@ const TEXT_ALIGNS: Dictionary = {
 }
 
 var _voice_ids: PackedStringArray = PackedStringArray()
+var _story_font_option: OptionButton = null
+var _theme_option: OptionButton = null
+const FONT_IDS: Array[String] = ["lora", "garamond", "inter"]
+const THEME_IDS: Array[String] = ["dusk", "midnight", "parchment", "oled"]
 
 func _ready() -> void:
+	_inject_literary_controls()
 	_populate_voices()
 	_load_saved_settings()
+	_apply_theme()
+	if Globals and Globals.has_signal("theme_changed"):
+		Globals.theme_changed.connect(_apply_theme)
+
+func _apply_theme() -> void:
+	var p := AppTheme.get_palette()
+	for child in get_children():
+		if child is PanelContainer:
+			var sb := AppTheme.make_flat(p["surface"], 22, 16.0, 14.0, p["hairline"], 1)
+			sb.corner_radius_bottom_left = 0
+			sb.corner_radius_bottom_right = 0
+			child.add_theme_stylebox_override("panel", sb)
+
+func _inject_literary_controls() -> void:
+	if align_option == null or align_option.get_parent() == null:
+		return
+	var section_vbox := align_option.get_parent().get_parent() as VBoxContainer
+	if section_vbox == null:
+		return
+	# Story Font row
+	var font_row := HBoxContainer.new()
+	var font_lbl := Label.new()
+	font_lbl.text = "Story Font"
+	font_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	font_row.add_child(font_lbl)
+	_story_font_option = OptionButton.new()
+	_story_font_option.custom_minimum_size = Vector2(160, 38)
+	for fid in FONT_IDS:
+		_story_font_option.add_item(str(AppTheme.STORY_FONTS[fid]["label"]))
+	_story_font_option.select(max(0, FONT_IDS.find(Globals.get_story_font_id())))
+	_story_font_option.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < FONT_IDS.size():
+			Globals.set_story_font_id(FONT_IDS[idx])
+	)
+	font_row.add_child(_story_font_option)
+	section_vbox.add_child(font_row)
+	section_vbox.move_child(font_row, 0)
+
+	# Theme Quick Switch row
+	var theme_row := HBoxContainer.new()
+	var theme_lbl := Label.new()
+	theme_lbl.text = "Theme"
+	theme_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	theme_row.add_child(theme_lbl)
+	_theme_option = OptionButton.new()
+	_theme_option.custom_minimum_size = Vector2(160, 38)
+	for tid in THEME_IDS:
+		_theme_option.add_item(str(AppTheme.THEMES[tid]["label"]))
+	_theme_option.select(max(0, THEME_IDS.find(Globals.get_app_theme_id())))
+	_theme_option.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < THEME_IDS.size():
+			Globals.set_app_theme_id(THEME_IDS[idx])
+	)
+	theme_row.add_child(_theme_option)
+	section_vbox.add_child(theme_row)
+	section_vbox.move_child(theme_row, 1)
 
 func _format_voice_label(raw_id: String, index: int) -> String:
 	var cleaned: String = raw_id

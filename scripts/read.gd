@@ -1,7 +1,9 @@
 extends Page
 
+@onready var colorbg: ColorRect = %colorbg
 @onready var novel_name: Label = %NovelName
 @onready var chapter_num: Label = %ChapterNum
+@onready var settings_button: Button = %settings
 @onready var play: Button = %play
 @onready var pause: Button = %pause
 @onready var nextbutton: Button = %nextbutton
@@ -26,22 +28,25 @@ var tts_model: BaseTTSModel
 var _last_user_scroll_ms: int = 0
 var _scroll_tween: Tween
 var _highlighted_verse_index: int = -1
+var _reader_skeleton: SkeletonLoader = null
 
-const AUDIO_LINES = preload("res://assets/svg/audio-lines.svg")
-const AUDIO_WAVEFORM = preload("res://assets/svg/audio-waveform.svg")
-const CIRCLE_PLAY = preload("res://assets/svg/circle-play.svg")
-const CIRCLE_STOP = preload("res://assets/svg/circle-stop.svg")
-const PLAY = preload("res://assets/svg/play.svg")
-const STEP_BACK = preload("res://assets/svg/step-back.svg")
-const PAUSE = preload("res://assets/svg/pause.svg")
-const STEP_FORWARD = preload("res://assets/svg/step-forward.svg")
-const X = preload("res://assets/svg/x.svg")
+const ICON_BACK = preload("res://assets/svg/luxury/back_chevron.svg")
+const ICON_SLIDERS = preload("res://assets/svg/luxury/sliders_thin.svg")
+const ICON_PLAY = preload("res://assets/svg/luxury/play_thin.svg")
+const ICON_PAUSE = preload("res://assets/svg/luxury/pause_thin.svg")
+const ICON_PREV = preload("res://assets/svg/luxury/prev_thin.svg")
+const ICON_NEXT = preload("res://assets/svg/luxury/next_thin.svg")
+const ICON_REPEAT = preload("res://assets/svg/luxury/repeat_thin.svg")
+const ICON_CLOSE = preload("res://assets/svg/luxury/close_thin.svg")
 const READTHEME = preload("res://assets/themes/readtheme.tres")
 # review code
 # check if the _ready has been called
 
 func _ready() -> void:
 	super._ready()
+	_apply_theme()
+	if Globals and Globals.has_signal("theme_changed"):
+		Globals.theme_changed.connect(_on_theme_changed)
 	if reader_scroll:
 		reader_scroll.gui_input.connect(_on_reader_scroll_gui_input)
 	b_group = ButtonGroup.new()
@@ -96,11 +101,89 @@ func _ready() -> void:
 			if tts_model.is_playing:
 				play_audio()
 			elif tts_model.is_paused:
-				play.icon = CIRCLE_STOP
+				play.icon = ICON_CLOSE
 				pause.show()
-				pause.icon = STEP_FORWARD
+				pause.icon = ICON_PLAY
 			update_verse(tts_index, true)
 	voice_id = Globals.voice_id
+
+func _on_theme_changed() -> void:
+	_apply_theme()
+	_refresh_verse_styles()
+
+func _apply_theme() -> void:
+	var p := AppTheme.get_palette()
+	if colorbg:
+		colorbg.color = p["bg"]
+	if novel_name:
+		AppTheme.style_editorial_header(novel_name, 16)
+		novel_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		novel_name.clip_text = true
+	if chapter_num:
+		chapter_num.add_theme_font_size_override("font_size", 13)
+		chapter_num.add_theme_color_override("font_color", p["muted"])
+		chapter_num.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		chapter_num.clip_text = true
+	if prev_button:
+		prev_button.icon = ICON_BACK
+		prev_button.custom_minimum_size = Vector2(42, 42)
+		AppTheme.style_ghost_icon_button(prev_button, false)
+	if settings_button:
+		settings_button.icon = ICON_SLIDERS
+		settings_button.custom_minimum_size = Vector2(42, 42)
+		AppTheme.style_ghost_icon_button(settings_button, true)
+	if autoplay:
+		autoplay.text = ""
+		autoplay.icon = ICON_REPEAT
+		autoplay.custom_minimum_size = Vector2(42, 42)
+		AppTheme.style_ghost_icon_button(autoplay, auto)
+	if play:
+		play.custom_minimum_size = Vector2(44, 44)
+		play.icon = ICON_CLOSE if (tts_model and tts_model.is_playing) else ICON_PLAY
+		AppTheme.style_primary_button(play, 22)
+	if pause:
+		pause.custom_minimum_size = Vector2(42, 42)
+		pause.icon = ICON_PAUSE if (tts_model and tts_model.is_playing) else ICON_PLAY
+		AppTheme.style_ghost_icon_button(pause, true)
+	if prevbutton:
+		prevbutton.icon = ICON_PREV
+		prevbutton.custom_minimum_size = Vector2(44, 44)
+		AppTheme.style_ghost_icon_button(prevbutton, false)
+	if nextbutton:
+		nextbutton.icon = ICON_NEXT
+		nextbutton.custom_minimum_size = Vector2(44, 44)
+		AppTheme.style_ghost_icon_button(nextbutton, false)
+	if chapbody:
+		chapbody.add_theme_constant_override("separation", 6)
+		var scroll_panel := chapbody.get_parent() as PanelContainer
+		if scroll_panel:
+			scroll_panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 8.0, 12.0))
+
+func _style_verse_button(button: Button) -> void:
+	var p := AppTheme.get_palette()
+	var story_font: Font = AppTheme.get_story_font()
+	button.add_theme_font_override("font", story_font)
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_stylebox_override("normal", AppTheme.make_flat(Color(0, 0, 0, 0), 10, 10.0, 8.0))
+	button.add_theme_stylebox_override("hover", AppTheme.make_flat(p["surface"], 10, 10.0, 8.0))
+	# Soft background tint ONLY — no vertical line, no focus border
+	button.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent_soft"], 10, 10.0, 8.0))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.add_theme_color_override("font_color", p["fg"])
+	button.add_theme_color_override("font_hover_color", p["fg"])
+	button.add_theme_color_override("font_pressed_color", p["fg"])
+
+func _refresh_verse_styles() -> void:
+	if chapbody == null:
+		return
+	for child in chapbody.get_children():
+		if child is Button:
+			_style_verse_button(child)
+
+func _clear_reader_skeleton() -> void:
+	if _reader_skeleton and is_instance_valid(_reader_skeleton):
+		_reader_skeleton.queue_free()
+	_reader_skeleton = null
 
 func _exit_tree() -> void:
 	if tts_model:
@@ -138,14 +221,18 @@ func load_novel():
 			Globals.save_info()
 		var loaded_text: String = Globals.novel_data.load_any_chapter_text(Globals.selected_novel, Globals.selected_chapter)
 		if loaded_text.is_empty():
-			tts_chunks = ["Downloading Chapter %d..." % Globals.selected_chapter]
+			tts_chunks = []
 			tts_index = 0
 			_highlighted_verse_index = -1
-			update_max(tts_chunks.size())
+			update_max(0)
+			_clear_reader_skeleton()
+			_reader_skeleton = SkeletonLoader.create_reader_skeleton()
+			chapbody.add_child(_reader_skeleton)
 			if Globals.download_manager:
 				var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(Globals.selected_novel))
 				Globals.download_manager.enqueue(Globals.selected_novel, Globals.selected_chapter, is_temp, 10)
 			return
+		_clear_reader_skeleton()
 		tts_chunks = TextFormater.format_text(loaded_text)
 		tts_index = 0
 		_highlighted_verse_index = -1
@@ -193,12 +280,14 @@ func update_max(new_max:int):
 func create_verses(num:int):
 	var button = PassthroughButton.new()
 	button.theme = READTHEME
+	button.focus_mode = Control.FOCUS_NONE
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.button_group = b_group
 	button.toggle_mode = true
-	button.pressed.connect(func(): tts_index = num; _seek()) # use bind instead
+	button.pressed.connect(func(): tts_index = num; _seek())
+	_style_verse_button(button)
 	chapbody.add_child(button)
 
 func _seek(): # can add a check for if playing
@@ -242,9 +331,9 @@ func _on_pause_pressed() -> void:
 		return
 	tts_model._on_pause_pressed()
 	if tts_model.is_playing:
-		pause.icon = PAUSE
+		pause.icon = ICON_PAUSE
 	else:
-		pause.icon = STEP_FORWARD
+		pause.icon = ICON_PLAY
 
 func _on_play_toggled(toggled_on: bool) -> void:
 	print(toggled_on, ": tooge in play button")
@@ -252,15 +341,15 @@ func _on_play_toggled(toggled_on: bool) -> void:
 		tts_model._on_play_toggled(toggled_on)
 	stopped_pressed = !toggled_on
 
-func stop_audio(): # change to a ui thing
-	play.icon = AUDIO_LINES
+func stop_audio():
+	play.icon = ICON_PLAY
 	pause.hide()
 	update_verse(tts_index, false)
 
-func play_audio(): # change to a ui thing
-	play.icon = CIRCLE_STOP
+func play_audio():
+	play.icon = ICON_CLOSE
 	pause.show()
-	pause.icon = PAUSE
+	pause.icon = ICON_PAUSE
 
 func _on_playbuttton_changed(isplaying: bool) -> void:
 	if isplaying:
@@ -323,10 +412,7 @@ func _smooth_scroll_to_verse(index: int, force_scroll: bool = false) -> void:
 
 func _on_autoplay_toggled(toggled_on: bool) -> void:
 	auto = toggled_on
-	if toggled_on:
-		autoplay.icon = X
-	else:
-		autoplay.icon = AUDIO_WAVEFORM
+	AppTheme.style_ghost_icon_button(autoplay, toggled_on)
 
 func handle_back_request() -> void:
 	if readsettings and readsettings.visible:
