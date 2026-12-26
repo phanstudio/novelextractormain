@@ -30,6 +30,35 @@ func _ready() -> void:
 	search_request.request_completed.connect(process_search_request)
 	for i in novel_holder.get_children():
 		novel_holder.remove_child(i)
+	_setup_skeleton_loaders()
+	_apply_theme()
+	if Globals and Globals.has_signal("theme_changed"):
+		Globals.theme_changed.connect(_apply_theme)
+
+func _setup_skeleton_loaders() -> void:
+	if loading_bar:
+		for c in loading_bar.get_children():
+			c.queue_free()
+		loading_bar.add_child(SkeletonLoader.create_cards_skeleton(9, true))
+	if novel_loading:
+		for c in novel_loading.get_children():
+			c.queue_free()
+		var bg := ColorRect.new()
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.name = "SkeletonBg"
+		bg.color = AppTheme.color("bg")
+		novel_loading.add_child(bg)
+		novel_loading.add_child(SkeletonLoader.create_detail_skeleton())
+
+func _apply_theme() -> void:
+	var p := AppTheme.get_palette()
+	var outer := get_node_or_null("MarginContainer") as PanelContainer
+	if outer:
+		outer.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 16.0, 12.0))
+	if novel_loading:
+		var sbg := novel_loading.get_node_or_null("SkeletonBg") as ColorRect
+		if sbg:
+			sbg.color = p["bg"]
 
 func send_post_request(genre:String):
 	var url = "https://novelextractor.vercel.app/browse"
@@ -117,6 +146,7 @@ func load_item(list:Array):
 		if !i["name"]: continue
 		var novel_container:NovelContainer = NOVEL_CONTAINER.instantiate()
 		novel_holder.add_child(novel_container)
+		novel_container.set_view_mode("compact")
 		novel_container.set_info(i["name"])
 		novel_container.get_image_from_url(i["cover"])
 		if count == 0:

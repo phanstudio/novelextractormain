@@ -19,11 +19,39 @@ func mark_chapter_read(chapter_num: int) -> void:
 	if chapter_num > 0 and chapter_num not in read_list:
 		read_list.append(chapter_num)
 
+func mark_chapter_unread(chapter_num: int) -> void:
+	var idx: int = read_list.find(chapter_num)
+	if idx >= 0:
+		read_list.remove_at(idx)
+
 func is_chapter_read(chapter_num: int) -> bool:
 	return chapter_num in read_list
 
 func get_read_count() -> int:
 	return read_list.size() if not read_list.is_empty() else max(0, current_chapter)
+
+func get_unread_count() -> int:
+	if max_chapter_num <= 0:
+		return 0
+	return maxi(0, max_chapter_num - get_read_count())
+
+func get_read_percentage() -> int:
+	if max_chapter_num <= 0:
+		return 0
+	return clampi(int(round(float(get_read_count()) * 100.0 / float(max_chapter_num))), 0, 100)
+
+func get_next_chapter_num() -> int:
+	if current_chapter > 0:
+		if not is_chapter_read(current_chapter):
+			return current_chapter
+		if max_chapter_num > 0:
+			return mini(current_chapter + 1, max_chapter_num)
+		return current_chapter + 1
+	if max_chapter_num > 0:
+		for ch in range(1, max_chapter_num + 1):
+			if not is_chapter_read(ch):
+				return ch
+	return 1
 
 func get_progress_text() -> String:
 	var read_count: int = get_read_count()

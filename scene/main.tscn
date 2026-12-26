@@ -1,39 +1,13 @@
 [gd_scene format=3 uid="uid://cjtqifmpno8fg"]
 
 [ext_resource type="Script" uid="uid://dnvtj5fc0f3e7" path="res://scripts/main.gd" id="1_itxqv"]
-[ext_resource type="Texture2D" uid="uid://bcrkgncj31yaj" path="res://assets/svg/x.svg" id="2_clear"]
-[ext_resource type="Texture2D" uid="uid://cwkme5uibanec" path="res://assets/svg/search.svg" id="3_search"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/close_thin.svg" id="2_clear"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/search_thin.svg" id="3_search"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/view_compact.svg" id="4_view"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_v0l8b"]
-content_margin_left = 20.0
-content_margin_top = 20.0
-content_margin_right = 20.0
-content_margin_bottom = 20.0
-bg_color = Color(0.101961, 0.105882, 0.184314, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bg"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_search"]
-content_margin_left = 16.0
-content_margin_top = 6.0
-content_margin_right = 16.0
-content_margin_bottom = 6.0
-bg_color = Color(0.176471, 0.192157, 0.258824, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wp4xf"]
-content_margin_left = 10.0
-content_margin_top = 10.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
-bg_color = Color(0.176471, 0.192157, 0.258824, 1)
-
-[node name="Main" type="Control" unique_id=996249923 node_paths=PackedStringArray("next_button")]
+[node name="Main" type="Control" unique_id=996249923]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -43,9 +17,8 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_itxqv")
 next_page = "res://scene/Novel.tscn"
-next_button = NodePath("MarginContainer/Main/ScrollContainer/MarginContainer/Saved/Button")
 
-[node name="MarginContainer" type="PanelContainer" parent="." unique_id=852782424]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=852782424]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -53,21 +26,34 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_v0l8b")
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
 
 [node name="Main" type="VBoxContainer" parent="MarginContainer" unique_id=172103988]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 9
+theme_override_constants/separation = 12
 
 [node name="title" type="HBoxContainer" parent="MarginContainer/Main" unique_id=2139197543]
 layout_mode = 2
 
 [node name="Label" type="Label" parent="MarginContainer/Main/title" unique_id=199038380]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Library"
-horizontal_alignment = 1
+horizontal_alignment = 0
+
+[node name="ViewModeButton" type="Button" parent="MarginContainer/Main/title" unique_id=199038381]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("4_view")
+icon_alignment = 1
+flat = true
 
 [node name="SearchBar" type="HBoxContainer" parent="MarginContainer/Main" unique_id=2031161860]
 layout_mode = 2
@@ -75,50 +61,58 @@ theme_override_constants/separation = 6
 
 [node name="LibrarySearch" type="LineEdit" parent="MarginContainer/Main/SearchBar" unique_id=1064707142]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/normal = SubResource("StyleBoxFlat_search")
 placeholder_text = "Search library..."
 right_icon = ExtResource("3_search")
 
 [node name="LibraryClearButton" type="Button" parent="MarginContainer/Main/SearchBar" unique_id=1026919869]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
+focus_mode = 0
 icon = ExtResource("2_clear")
 flat = true
 
 [node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Main" unique_id=1784457342]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Main/ScrollContainer" unique_id=1177582331]
+[node name="ContentRoot" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer" unique_id=1177582331]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_wp4xf")
+theme_override_constants/separation = 8
 
-[node name="Saved" type="HFlowContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer" unique_id=1089570771]
+[node name="Saved" type="HFlowContainer" parent="MarginContainer/Main/ScrollContainer/ContentRoot" unique_id=1089570771]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 12
+alignment = 1
 
-[node name="Button" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/Saved" unique_id=2009870015]
-custom_minimum_size = Vector2(0, 40)
+[node name="SavedList" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer/ContentRoot" unique_id=1089570772]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
-text = "ill surpass the mc (400)"
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="EmptyLabel" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer" unique_id=2035285673]
+[node name="EmptyLabel" type="Label" parent="MarginContainer/Main/ScrollContainer/ContentRoot" unique_id=2035285673]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "Your library is empty"
 horizontal_alignment = 1
-vertical_alignment = 1
 
+[connection signal="pressed" from="MarginContainer/Main/title/ViewModeButton" to="." method="_on_view_mode_button_pressed"]
 [connection signal="text_changed" from="MarginContainer/Main/SearchBar/LibrarySearch" to="." method="_on_library_search_text_changed"]
 [connection signal="pressed" from="MarginContainer/Main/SearchBar/LibraryClearButton" to="." method="_on_library_clear_button_pressed"]

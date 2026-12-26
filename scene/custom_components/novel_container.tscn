@@ -4,59 +4,193 @@
 [ext_resource type="Script" uid="uid://bd2gfsiylx13t" path="res://scene/custom_components/scripts/novel_container.gd" id="1_gpd6b"]
 [ext_resource type="Script" uid="uid://bsibbsaff6g7i" path="res://scene/custom_components/passthroughbutton.gd" id="3_14ekt"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gpd6b"]
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cover"]
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_14ekt"]
 
 [node name="MarginContainer" type="MarginContainer" unique_id=2002564881]
-offset_right = 130.0
-offset_bottom = 231.0
+offset_right = 114.0
+offset_bottom = 160.0
 mouse_filter = 2
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 3
+theme_override_constants/margin_bottom = 3
 script = ExtResource("1_gpd6b")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1157867198]
+[node name="GridLayout" type="VBoxContainer" parent="." unique_id=1157867198]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 5
 
-[node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=207634919]
+[node name="CoverFrame" type="PanelContainer" parent="GridLayout" unique_id=207634919]
+unique_name_in_owner = true
 clip_children = 1
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_gpd6b")
+theme_override_styles/panel = SubResource("StyleBoxFlat_cover")
 
-[node name="TextureRect" type="TextureRect" parent="VBoxContainer/PanelContainer" unique_id=1030206972]
+[node name="TextureRect" type="TextureRect" parent="GridLayout/CoverFrame" unique_id=1030206972]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 167)
+custom_minimum_size = Vector2(104, 150)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 texture = ExtResource("1_6i8bi")
 expand_mode = 1
+stretch_mode = 6
 
-[node name="Label" type="Label" parent="VBoxContainer" unique_id=2124043427]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(50, 42)
+[node name="CoverOverlay" type="Control" parent="GridLayout/CoverFrame" unique_id=207634920]
 layout_mode = 2
-text = "nice novelnnnnnn"
-autowrap_mode = 3
-max_lines_visible = 2
+mouse_filter = 2
 
-[node name="ProgressLabel" type="Label" parent="VBoxContainer" unique_id=2124767476]
+[node name="BadgeRow" type="HBoxContainer" parent="GridLayout/CoverFrame/CoverOverlay" unique_id=207634921]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 26.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="UnreadBadge" type="Label" parent="GridLayout/CoverFrame/CoverOverlay/BadgeRow" unique_id=207634922]
 unique_name_in_owner = true
 visible = false
-modulate = Color(0.7, 0.76, 0.9, 1)
 layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+text = "209"
+
+[node name="Spacer" type="Control" parent="GridLayout/CoverFrame/CoverOverlay/BadgeRow" unique_id=207634923]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="PctBadge" type="Label" parent="GridLayout/CoverFrame/CoverOverlay/BadgeRow" unique_id=207634924]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "5%"
+
+[node name="CompactScrim" type="ColorRect" parent="GridLayout/CoverFrame/CoverOverlay" unique_id=207634925]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -46.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.06, 0.05, 0.08, 0.78)
+
+[node name="CompactTitle" type="Label" parent="GridLayout/CoverFrame/CoverOverlay/CompactScrim" unique_id=207634926]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 theme_override_font_sizes/font_size = 11
-text = "Read 0 / 0"
+text = "Novel Title"
+vertical_alignment = 2
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
+[node name="Label" type="Label" parent="GridLayout" unique_id=2124043427]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(50, 36)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Novel Title"
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
+[node name="ProgressLabel" type="Label" parent="GridLayout" unique_id=2124767476]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
 clip_text = true
+
+[node name="ListLayout" type="HBoxContainer" parent="." unique_id=2124767477]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="ListCoverFrame" type="PanelContainer" parent="ListLayout" unique_id=2124767478]
+clip_children = 1
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cover")
+
+[node name="ListTextureRect" type="TextureRect" parent="ListLayout/ListCoverFrame" unique_id=2124767479]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 64)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("1_6i8bi")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ListInfo" type="VBoxContainer" parent="ListLayout" unique_id=2124767480]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="ListTitle" type="Label" parent="ListLayout/ListInfo" unique_id=2124767481]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "Novel Title"
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="ListSubtitle" type="Label" parent="ListLayout/ListInfo" unique_id=2124767482]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Author"
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="ListUnreadBadge" type="Label" parent="ListLayout" unique_id=2124767483]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+text = "209"
 
 [node name="Control" type="Control" parent="." unique_id=521725637]
 show_behind_parent = true
@@ -72,13 +206,17 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -5.0
-offset_top = -5.0
-offset_right = 5.0
-offset_bottom = 5.0
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
 grow_horizontal = 2
 grow_vertical = 2
+focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxEmpty_14ekt")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_14ekt")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_14ekt")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_14ekt")
 icon_alignment = 1
 vertical_icon_alignment = 0
 expand_icon = true
