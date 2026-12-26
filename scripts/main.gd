@@ -82,6 +82,7 @@ func _reload() -> void:
 	var is_list: bool = (mode == "list")
 	saved.visible = not is_list
 	saved_list.visible = is_list
+	@warning_ignore("incompatible_ternary")
 	var target_container: Container = saved_list if is_list else saved
 
 	var total_novels: int = Globals.novel_data.novels.size()

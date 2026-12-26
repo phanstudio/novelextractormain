@@ -106,7 +106,6 @@ base_left = 16
 base_top = 4
 base_right = 16
 base_bottom = 10
-min_mobile_bottom = 16
 
 [node name="DockPanel" type="PanelContainer" parent="VBoxContainer/BottomSafeArea" unique_id=904402206]
 layout_mode = 2
