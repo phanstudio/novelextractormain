@@ -89,10 +89,22 @@ const STORY_FONTS := {
 static var _font_cache: Dictionary = {}
 static var _theme_cache: Dictionary = {}
 
+static func _get_globals() -> Node:
+	if Engine.is_editor_hint():
+		return null
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree and ml.root:
+		return ml.root.get_node_or_null("/root/Globals")
+	return null
+
 static func get_palette(theme_id: String = "") -> Dictionary:
 	var tid: String = theme_id
 	if tid.is_empty():
-		tid = Globals.get_app_theme_id() if Engine.get_main_loop() != null else "dusk"
+		var g := _get_globals()
+		if g and g.has_method("get_app_theme_id"):
+			tid = str(g.call("get_app_theme_id"))
+		else:
+			tid = "dusk"
 	if not THEMES.has(tid):
 		tid = "dusk"
 	return THEMES[tid]
@@ -120,7 +132,11 @@ static func get_ui_font() -> Font:
 static func get_story_font(font_id: String = "") -> Font:
 	var fid: String = font_id
 	if fid.is_empty():
-		fid = Globals.get_story_font_id() if Engine.get_main_loop() != null else "lora"
+		var g := _get_globals()
+		if g and g.has_method("get_story_font_id"):
+			fid = str(g.call("get_story_font_id"))
+		else:
+			fid = "lora"
 	var entry: Dictionary = STORY_FONTS.get(fid, STORY_FONTS["lora"])
 	return _load_font(str(entry["path"]))
 

@@ -84,8 +84,9 @@ func _make_block(min_size: Vector2, radius: int, expand_x: bool = false) -> Pane
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_start_pulse()
-	if Globals and Globals.has_signal("theme_changed"):
-		Globals.theme_changed.connect(_refresh_colors)
+	var g := AppTheme._get_globals()
+	if g and g.has_signal("theme_changed"):
+		g.connect("theme_changed", _refresh_colors)
 
 func _refresh_colors() -> void:
 	var col := AppTheme.color("surface2")
