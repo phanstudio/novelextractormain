@@ -98,9 +98,10 @@ func is_read_aloud_enabled() -> bool:
 	return bool(novel_data.settings.get("read_aloud_enabled", true))
 
 func set_read_aloud_enabled(enabled: bool, persist: bool = true) -> void:
-	if novel_data != null and persist:
+	if novel_data != null:
 		novel_data.settings["read_aloud_enabled"] = enabled
-		save_info()
+		if persist:
+			save_info()
 	if not enabled and tts_model:
 		tts_model.stop()
 	theme_changed.emit()
