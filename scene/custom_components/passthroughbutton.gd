@@ -1,51 +1,90 @@
 extends Button
 class_name PassthroughButton
 
-@export var hold_threshold := 0.05  # seconds
+signal long_pressed
 
-var _is_pressed := false
-var _hold_timer := 0.0
+## Drag distance in logical pixels before a press is treated as a scroll and cancelled.
+## Matches Android ViewConfiguration.scaledTouchSlop (~8-12dp) and iOS HIG (~10pt).
+@export var drag_threshold_px: float = 12.0
+@export var long_press_threshold: float = 0.45
+
+var _tracking: bool = false
+var _cancelled: bool = false
+var _press_global_pos: Vector2 = Vector2.ZERO
+var _press_time_ms: int = 0
+var _visual_dimmed: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	set_process(true)
+	# Prevent Button's built-in click handler from double-firing or triggering after a scroll drag.
+	button_mask = 0
+	focus_mode = Control.FOCUS_NONE
 
 func _gui_input(event: InputEvent) -> void:
+	if disabled:
+		return
+
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_on_press()
-		elif event.is_released():
-			_on_release()
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			_on_press()
-		elif event.is_released():
-			_on_release()
-
-func _on_press() -> void:
-	_is_pressed = true
-	_hold_timer = 0.0
-
-func _on_release() -> void:
-	if _is_pressed:
-		if _hold_timer >= hold_threshold:
-			#print("Held!")
-			_on_hold()
+			_begin_press(event.global_position)
 		else:
-			#print("Tapped!")
-			_on_tap()
-	_is_pressed = false
+			_end_press(event.global_position)
+	elif event is InputEventMouseMotion and _tracking and not _cancelled:
+		if event.global_position.distance_to(_press_global_pos) > drag_threshold_px:
+			_cancel_press()
 
-func _process(delta: float) -> void:
-	if _is_pressed:
-		_hold_timer += delta
+func _process(_delta: float) -> void:
+	if not _tracking or _cancelled:
+		set_process(false)
+		return
+	var elapsed_ms: int = Time.get_ticks_msec() - _press_time_ms
+	# Slight 40ms delay before visual press feedback so fast scrolls never flash items.
+	if not _visual_dimmed and elapsed_ms >= 40:
+		_visual_dimmed = true
+		self_modulate.a = 0.78
 
-func _on_tap() -> void:
-	if not disabled:
-		print("Tap action triggered!")
+func _begin_press(global_pos: Vector2) -> void:
+	_tracking = true
+	_cancelled = false
+	_visual_dimmed = false
+	_press_global_pos = global_pos
+	_press_time_ms = Time.get_ticks_msec()
+	set_process(true)
+
+func _cancel_press() -> void:
+	_cancelled = true
+	_tracking = false
+	_restore_visual()
+	set_process(false)
+
+func _restore_visual() -> void:
+	if _visual_dimmed:
+		_visual_dimmed = false
+		self_modulate.a = 1.0
+
+func _end_press(global_pos: Vector2) -> void:
+	if not _tracking:
+		return
+	var was_cancelled: bool = _cancelled
+	var elapsed_sec: float = float(Time.get_ticks_msec() - _press_time_ms) / 1000.0
+	_tracking = false
+	_cancelled = false
+	_restore_visual()
+	set_process(false)
+
+	if was_cancelled or disabled:
+		return
+	if global_pos.distance_to(_press_global_pos) > drag_threshold_px:
+		return
+	if not get_global_rect().grow(12.0).has_point(global_pos):
+		return
+
+	if elapsed_sec >= long_press_threshold:
+		long_pressed.emit()
+	else:
+		if toggle_mode:
+			if button_group:
+				button_pressed = true
+			else:
+				button_pressed = not button_pressed
 		pressed.emit()
-
-func _on_hold() -> void:
-	#print("Hold action triggered!")
-	# Optional: emit a custom signal or handle differently
-	pass

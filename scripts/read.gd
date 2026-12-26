@@ -8,7 +8,10 @@ extends Page
 @onready var prevbutton: Button = %prevbutton
 @onready var autoplay: Button = %autoplay
 @onready var chapbody: VBoxContainer = %chapbody
+@onready var reader_scroll: ScrollContainer = %ScrollContainer
 @onready var readsettings: Control = %readsettings
+
+const USER_SCROLL_COOLDOWN_MS: int = 3000
 
 var pos: int = 0
 var chapter_list: Array = []
@@ -20,6 +23,8 @@ var stopped_pressed:bool = false
 var b_group
 var skip_chapters = 0
 var tts_model: BaseTTSModel
+var _last_user_scroll_ms: int = 0
+var _scroll_tween: Tween
 
 const AUDIO_LINES = preload("res://assets/svg/audio-lines.svg")
 const AUDIO_WAVEFORM = preload("res://assets/svg/audio-waveform.svg")
@@ -36,6 +41,8 @@ const READTHEME = preload("res://assets/themes/readtheme.tres")
 
 func _ready() -> void:
 	super._ready()
+	if reader_scroll:
+		reader_scroll.gui_input.connect(_on_reader_scroll_gui_input)
 	b_group = ButtonGroup.new()
 	b_group.allow_unpress = true
 	if Globals.selected_novel:
@@ -139,6 +146,7 @@ func _seek(): # can add a check for if playing
 	if tts_model:
 		tts_model.tts_index = tts_index
 		tts_model.seek()
+	update_verse(tts_index, true, true)
 
 func remove_filler(text: String) -> String:
 	text = text.replace("--", "")
@@ -201,12 +209,51 @@ func _on_playbuttton_changed(isplaying: bool) -> void:
 	else:
 		stop_audio()
 
-func update_verse(index:int, value:bool = false):
-	if index < chapbody.get_child_count():
-		var update_button = chapbody.get_child(index) as Button
-		if update_button.button_pressed != value:
-			update_button.button_pressed = value
-			if value: update_button.grab_focus()
+func _on_reader_scroll_gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenDrag:
+		_mark_user_scrolling()
+	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_mark_user_scrolling()
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_mark_user_scrolling()
+
+func _mark_user_scrolling() -> void:
+	_last_user_scroll_ms = Time.get_ticks_msec()
+	if _scroll_tween:
+		_scroll_tween.kill()
+
+func update_verse(index: int, value: bool = false, force_scroll: bool = false):
+	if index < 0 or index >= chapbody.get_child_count():
+		return
+	var update_button := chapbody.get_child(index) as Button
+	if update_button == null:
+		return
+	if update_button.button_pressed != value:
+		update_button.set_pressed_no_signal(value)
+	if value:
+		call_deferred("_smooth_scroll_to_verse", index, force_scroll)
+
+func _smooth_scroll_to_verse(index: int, force_scroll: bool = false) -> void:
+	if not is_inside_tree() or not reader_scroll or index < 0 or index >= chapbody.get_child_count():
+		return
+	if not force_scroll and _last_user_scroll_ms > 0:
+		if Time.get_ticks_msec() - _last_user_scroll_ms < USER_SCROLL_COOLDOWN_MS:
+			return
+	var btn := chapbody.get_child(index) as Control
+	if btn == null:
+		return
+	var viewport_h: float = reader_scroll.size.y
+	if viewport_h <= 0.0:
+		return
+	var vbar := reader_scroll.get_v_scroll_bar()
+	var max_scroll: float = maxf(0.0, (vbar.max_value - vbar.page) if vbar else 0.0)
+	var target_y: float = clampf(btn.position.y - viewport_h * 0.30, 0.0, max_scroll)
+	if absf(target_y - float(reader_scroll.scroll_vertical)) < 4.0:
+		return
+	if _scroll_tween:
+		_scroll_tween.kill()
+	_scroll_tween = create_tween()
+	_scroll_tween.tween_property(reader_scroll, "scroll_vertical", int(round(target_y)), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _on_autoplay_toggled(toggled_on: bool) -> void:
 	auto = toggled_on
