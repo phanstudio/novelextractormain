@@ -161,6 +161,21 @@ static func make_flat(bg: Color, radius: int = 12, pad_h: float = 12.0, pad_v: f
 		sb.border_color = border_color
 	return sb
 
+static func _make_switch_icon(is_on: bool, track_col: Color, thumb_col: Color) -> ImageTexture:
+	var track_hex: String = "#" + track_col.to_html(false)
+	var thumb_hex: String = "#" + thumb_col.to_html(false)
+	var cx: String = "31" if is_on else "13"
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="26" viewBox="0 0 44 26">' \
+		+ '<rect x="1" y="1" width="42" height="24" rx="12" fill="%s"/>' % track_hex \
+		+ '<circle cx="%s" cy="13" r="9.5" fill="%s"/>' % [cx, thumb_hex] \
+		+ '</svg>'
+	var img := Image.new()
+	if img.load_svg_from_string(svg, 2.0) == OK:
+		var tex := ImageTexture.create_from_image(img)
+		tex.set_size_override(Vector2i(44, 26))
+		return tex
+	return null
+
 static func make_glass(radius: int = 28, pad_h: float = 10.0, pad_v: float = 6.0, theme_id: String = "") -> StyleBoxFlat:
 	var p := get_palette(theme_id)
 	# No border_w so rounded pills never show jagged/unclipped outlines on mobile
@@ -217,12 +232,25 @@ static func build_godot_theme(theme_id: String = "") -> Theme:
 	t.set_color("font_hover_color", "OptionButton", p["fg"])
 	t.set_color("font_pressed_color", "OptionButton", p["accent"])
 
-	# CheckButton
+	# CheckButton (crisp custom iOS-style toggle switches matched to each theme)
 	t.set_stylebox("normal", "CheckButton", StyleBoxEmpty.new())
 	t.set_stylebox("hover", "CheckButton", StyleBoxEmpty.new())
 	t.set_stylebox("pressed", "CheckButton", StyleBoxEmpty.new())
+	t.set_stylebox("hover_pressed", "CheckButton", StyleBoxEmpty.new())
 	t.set_stylebox("focus", "CheckButton", StyleBoxEmpty.new())
 	t.set_color("font_color", "CheckButton", p["fg"])
+	var sw_on := _make_switch_icon(true, p["accent"], Color("#FFFFFF"))
+	var sw_off := _make_switch_icon(false, p["surface2"], Color("#FFFFFF"))
+	var sw_off_dis := _make_switch_icon(false, p["surface"], p["muted"])
+	if sw_on:
+		t.set_icon("checked", "CheckButton", sw_on)
+		t.set_icon("checked_mirrored", "CheckButton", sw_on)
+		t.set_icon("checked_disabled", "CheckButton", sw_on)
+	if sw_off:
+		t.set_icon("unchecked", "CheckButton", sw_off)
+		t.set_icon("unchecked_mirrored", "CheckButton", sw_off)
+	if sw_off_dis:
+		t.set_icon("unchecked_disabled", "CheckButton", sw_off_dis)
 
 	# LineEdit (borderless tonal pill search / clean input)
 	var le_normal := make_flat(p["surface"], 20, 16.0, 8.0)
