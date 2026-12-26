@@ -47,6 +47,12 @@ const READTHEME = preload("res://assets/themes/readtheme.tres")
 
 func _ready() -> void:
 	super._ready()
+	if play:
+		play.toggle_mode = false
+		if play.toggled.is_connected(_on_play_toggled):
+			play.toggled.disconnect(_on_play_toggled)
+		if not play.pressed.is_connected(_on_play_resume_pressed):
+			play.pressed.connect(_on_play_resume_pressed)
 	_apply_theme()
 	if Globals and Globals.has_signal("theme_changed"):
 		Globals.theme_changed.connect(_on_theme_changed)
@@ -111,15 +117,21 @@ func _ready() -> void:
 		load_novel()
 		if reattached:
 			tts_index = tts_model.tts_index
-			play.set_pressed_no_signal(tts_model.play_pressed)
-			if tts_model.is_playing:
-				play_audio()
-			elif tts_model.is_paused:
-				play.icon = ICON_CLOSE
-				pause.show()
-				pause.icon = ICON_PLAY
+			_sync_play_button_visual()
 			update_verse(tts_index, true)
 	voice_id = Globals.voice_id
+
+func _sync_play_button_visual() -> void:
+	var read_aloud: bool = Globals.is_read_aloud_enabled() if Globals else true
+	if play:
+		play.visible = read_aloud
+		play.icon = ICON_PAUSE if (tts_model and tts_model.is_playing) else ICON_PLAY
+	if pause:
+		pause.visible = false
+	if autoplay:
+		autoplay.visible = read_aloud
+	if speed_chip:
+		speed_chip.visible = read_aloud
 
 func _on_theme_changed() -> void:
 	_apply_theme()
@@ -153,11 +165,8 @@ func _apply_theme() -> void:
 		autoplay.icon = ICON_REPEAT
 		AppTheme.style_ghost_icon_button(autoplay, auto)
 	if play:
-		play.icon = ICON_CLOSE if (tts_model and tts_model.is_playing) else ICON_PLAY
 		AppTheme.style_primary_button(play, 23)
-	if pause:
-		pause.icon = ICON_PAUSE if (tts_model and tts_model.is_playing) else ICON_PLAY
-		AppTheme.style_ghost_icon_button(pause, true)
+	_sync_play_button_visual()
 	if speed_chip:
 		var rate: float = float(Globals.novel_data.settings.get("tts_rate", 1.0)) if Globals and Globals.novel_data else 1.0
 		speed_chip.text = "%.1f×" % rate
@@ -349,34 +358,34 @@ func _on_prevbutton_pressed() -> void:
 	if tts_model:
 		tts_model.prev()
 
+func _on_play_resume_pressed() -> void:
+	if not tts_model:
+		return
+	if tts_model.is_playing or tts_model.is_paused:
+		tts_model._on_pause_pressed()
+	else:
+		tts_model._on_play_toggled(true)
+	_sync_play_button_visual()
+
 func _on_pause_pressed() -> void:
 	if not tts_model:
 		return
 	tts_model._on_pause_pressed()
-	if tts_model.is_playing:
-		pause.icon = ICON_PAUSE
-	else:
-		pause.icon = ICON_PLAY
+	_sync_play_button_visual()
 
 func _on_play_toggled(toggled_on: bool) -> void:
-	print(toggled_on, ": tooge in play button")
 	if tts_model:
 		tts_model._on_play_toggled(toggled_on)
 	stopped_pressed = !toggled_on
+	_sync_play_button_visual()
 
 func stop_audio():
-	play.icon = ICON_PLAY
-	pause.hide()
-	if speed_chip:
-		speed_chip.show()
-	update_verse(tts_index, false)
+	_sync_play_button_visual()
+	if not (tts_model and tts_model.is_paused):
+		update_verse(tts_index, false)
 
 func play_audio():
-	play.icon = ICON_CLOSE
-	if speed_chip:
-		speed_chip.hide()
-	pause.show()
-	pause.icon = ICON_PAUSE
+	_sync_play_button_visual()
 
 func _on_playbuttton_changed(isplaying: bool) -> void:
 	if isplaying:

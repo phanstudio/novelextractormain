@@ -37,9 +37,13 @@ func _ready() -> void:
 
 func _setup_skeleton_loaders() -> void:
 	if loading_bar:
+		loading_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		loading_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		for c in loading_bar.get_children():
 			c.queue_free()
-		loading_bar.add_child(SkeletonLoader.create_cards_skeleton(9, true))
+		var cards_sk := SkeletonLoader.create_cards_skeleton(9, true)
+		cards_sk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		loading_bar.add_child(cards_sk)
 	if novel_loading:
 		for c in novel_loading.get_children():
 			c.queue_free()
@@ -72,8 +76,8 @@ func _apply_theme() -> void:
 		search_wrap.add_theme_constant_override("margin_right", 0)
 	if search:
 		search.custom_minimum_size = Vector2(0, 42)
-		search.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 21, 16.0, 8.0, p["hairline"], 1))
-		search.add_theme_stylebox_override("focus", AppTheme.make_flat(p["surface"], 21, 16.0, 8.0, p["accent"], 1))
+		search.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 21, 16.0, 8.0))
+		search.add_theme_stylebox_override("focus", AppTheme.make_flat(p["surface2"], 21, 16.0, 8.0))
 		search.add_theme_color_override("font_color", p["fg"])
 		search.add_theme_color_override("font_placeholder_color", p["faint"])
 	var search_btn := get_node_or_null("MarginContainer/Main/searchbar/HBoxContainer/searchbutton") as Button

@@ -3,7 +3,8 @@ signal display_settings_changed
 signal theme_changed
 
 const save_path: String = "user://save.tres"
-const WINDOW_EXPAND_SCALES: Array[float] = [1.0, 1.2, 1.5, 1.8, 2.0]
+const WINDOW_EXPAND_SCALES: Array[float] = [0.0, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 3.5]
+const WINDOW_EXPAND_LABELS: Array[String] = ["Auto", "1.0", "1.25", "1.5", "2.0", "2.5", "3.0", "3.5"]
 const NOW_READING_PILL_SCENE = preload("res://scene/custom_components/now_reading_pill.tscn")
 
 var novel_data: NovelSave
@@ -71,14 +72,37 @@ func _enter_tree() -> void:
 	novel_data = load_novel_save(save_path)
 	#novel_data = NovelSave.new()
 
+func get_recommended_scale_factor() -> float:
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		var dpi: int = DisplayServer.screen_get_dpi()
+		if dpi > 0:
+			return clampf(float(dpi) / 155.0, 2.4, 3.4)
+		return 2.75
+	return 1.25
+
 func apply_display_settings() -> void:
 	if novel_data == null:
 		return
-	var expand_index: int = int(novel_data.settings.get("window_expand", 2))
-	if expand_index >= 0 and expand_index < WINDOW_EXPAND_SCALES.size():
-		if get_window():
-			get_window().content_scale_factor = WINDOW_EXPAND_SCALES[expand_index]
+	var expand_index: int = int(novel_data.settings.get("window_expand", 0))
+	var factor: float = get_recommended_scale_factor()
+	if expand_index > 0 and expand_index < WINDOW_EXPAND_SCALES.size():
+		factor = WINDOW_EXPAND_SCALES[expand_index]
+	if get_window():
+		get_window().content_scale_factor = factor
 	set_immersive_mode(is_immersive_mode(), false)
+
+func is_read_aloud_enabled() -> bool:
+	if novel_data == null:
+		return true
+	return bool(novel_data.settings.get("read_aloud_enabled", true))
+
+func set_read_aloud_enabled(enabled: bool, persist: bool = true) -> void:
+	if novel_data != null and persist:
+		novel_data.settings["read_aloud_enabled"] = enabled
+		save_info()
+	if not enabled and tts_model:
+		tts_model.stop()
+	theme_changed.emit()
 
 func is_immersive_mode() -> bool:
 	if novel_data == null:

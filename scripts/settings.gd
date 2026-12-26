@@ -51,11 +51,15 @@ var _tab_buttons: Dictionary = {}
 var _theme_cards: Dictionary = {}
 var _appearance_extras: Control = null
 var _story_font_row: Control = null
+var _read_aloud_row: Control = null
 var _story_font_option: OptionButton = null
 var _cover_pct_toggle: CheckButton = null
+var _read_aloud_toggle: CheckButton = null
 
 func _ready() -> void:
-	window_expand.set_selected(Globals.novel_data.settings.get_or_add("window_expand", 2), true)
+	_populate_window_expand_options()
+	var saved_scale_idx: int = clampi(int(Globals.novel_data.settings.get("window_expand", 0)), 0, Globals.WINDOW_EXPAND_LABELS.size() - 1)
+	window_expand.set_selected(saved_scale_idx, true)
 	immersive_mode_toggle.set_pressed_no_signal(Globals.is_immersive_mode())
 
 	var auto_key: String = str(Globals.novel_data.settings.get("auto_backup_interval", "off"))
@@ -151,7 +155,19 @@ func _setup_tabbed_settings_ui() -> void:
 	list_vbox.add_child(app_box)
 	list_vbox.move_child(app_box, 0)
 
-	# Reader extra: Default Story Font row
+	# Reader extra: Read-Aloud (TTS) Mode toggle + Default Story Font row
+	var ra_row := HBoxContainer.new()
+	var ra_lbl := Label.new()
+	ra_lbl.text = "Read-Aloud (TTS) Mode"
+	ra_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ra_row.add_child(ra_lbl)
+	_read_aloud_toggle = CheckButton.new()
+	_read_aloud_toggle.set_pressed_no_signal(Globals.is_read_aloud_enabled())
+	_read_aloud_toggle.toggled.connect(func(on: bool): Globals.set_read_aloud_enabled(on))
+	ra_row.add_child(_read_aloud_toggle)
+	_read_aloud_row = ra_row
+	list_vbox.add_child(ra_row)
+
 	var font_row := HBoxContainer.new()
 	var font_lbl := Label.new()
 	font_lbl.text = "Default Story Font"
@@ -171,7 +187,8 @@ func _setup_tabbed_settings_ui() -> void:
 	list_vbox.add_child(font_row)
 	var r_hdr := list_vbox.get_node_or_null("ReadingDefaultsHeader")
 	if r_hdr:
-		list_vbox.move_child(font_row, r_hdr.get_index() + 1)
+		list_vbox.move_child(ra_row, r_hdr.get_index() + 1)
+		list_vbox.move_child(font_row, r_hdr.get_index() + 2)
 
 func _select_settings_tab(tab_id: String) -> void:
 	_active_tab = tab_id
@@ -202,7 +219,7 @@ func _select_settings_tab(tab_id: String) -> void:
 	for child in list_vbox.get_children():
 		if child == _appearance_extras:
 			child.visible = (tab_id == "appearance")
-		elif child == _story_font_row:
+		elif child == _story_font_row or child == _read_aloud_row:
 			child.visible = (tab_id == "reader")
 		elif child is HSeparator:
 			child.visible = false
@@ -219,8 +236,8 @@ func _style_tab_buttons() -> void:
 		if tid == _active_tab:
 			AppTheme.style_primary_button(btn, 18)
 		else:
-			btn.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 18, 12.0, 6.0, p["hairline"], 1))
-			btn.add_theme_stylebox_override("hover", AppTheme.make_flat(p["surface2"], 18, 12.0, 6.0, p["hairline"], 1))
+			btn.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 18, 12.0, 6.0))
+			btn.add_theme_stylebox_override("hover", AppTheme.make_flat(p["surface2"], 18, 12.0, 6.0))
 			btn.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent_soft"], 18, 12.0, 6.0))
 			btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 			btn.add_theme_color_override("font_color", p["muted"])
@@ -265,8 +282,8 @@ func _apply_theme() -> void:
 			continue
 		var tpal: Dictionary = AppTheme.THEMES[tid]
 		var is_cur: bool = (tid == cur_tid)
-		var border_col: Color = tpal["accent"] if is_cur else tpal["hairline"]
-		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["surface"], 12, 12.0, 8.0, border_col, 2 if is_cur else 1))
+		# Borderless tonal surface on inactive cards; clean 2px accent ring only on active card
+		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["surface"], 12, 12.0, 8.0, tpal["accent"], 2 if is_cur else 0))
 		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["surface2"], 12, 12.0, 8.0, tpal["accent"], 2))
 		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["surface2"], 12, 12.0, 8.0, tpal["accent"], 2))
 		card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -275,10 +292,20 @@ func _apply_theme() -> void:
 		card.add_theme_color_override("font_pressed_color", tpal["accent"])
 	_style_tab_buttons()
 
+func _populate_window_expand_options() -> void:
+	if window_expand == null:
+		return
+	var opt := window_expand.get_node_or_null("OptionButton") as OptionButton
+	if opt == null:
+		return
+	opt.clear()
+	for i in range(Globals.WINDOW_EXPAND_LABELS.size()):
+		opt.add_item(Globals.WINDOW_EXPAND_LABELS[i], i)
+
 func _on_window_expand_item_selected(index: int) -> void:
-	get_window().content_scale_factor = window_expand.get_text_from_index(index).to_float()
-	Globals.novel_data.settings.set("window_expand", index)
-	Globals.display_settings_changed.emit()
+	Globals.novel_data.settings["window_expand"] = index
+	Globals.apply_display_settings()
+	Globals.save_info()
 
 func _on_immersive_mode_toggled(toggled_on: bool) -> void:
 	Globals.set_immersive_mode(toggled_on, true)

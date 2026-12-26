@@ -143,6 +143,8 @@ static func get_story_font(font_id: String = "") -> Font:
 static func make_flat(bg: Color, radius: int = 12, pad_h: float = 12.0, pad_v: float = 8.0, border_color: Color = Color(0, 0, 0, 0), border_w: int = 0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
+	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.0
 	sb.corner_radius_top_left = radius
 	sb.corner_radius_top_right = radius
 	sb.corner_radius_bottom_left = radius
@@ -161,8 +163,9 @@ static func make_flat(bg: Color, radius: int = 12, pad_h: float = 12.0, pad_v: f
 
 static func make_glass(radius: int = 28, pad_h: float = 10.0, pad_v: float = 6.0, theme_id: String = "") -> StyleBoxFlat:
 	var p := get_palette(theme_id)
-	var sb := make_flat(p["glass"], radius, pad_h, pad_v, p["hairline"], 1)
-	sb.shadow_color = Color(0, 0, 0, 0.30)
+	# No border_w so rounded pills never show jagged/unclipped outlines on mobile
+	var sb := make_flat(p["glass"], radius, pad_h, pad_v)
+	sb.shadow_color = Color(0, 0, 0, 0.34)
 	sb.shadow_size = 12
 	sb.shadow_offset = Vector2(0, 4)
 	return sb
@@ -184,10 +187,10 @@ static func build_godot_theme(theme_id: String = "") -> Theme:
 	t.set_color("font_color", "Label", p["fg"])
 	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0))
 
-	# Buttons (restrained, 12px radius, no harsh borders)
-	var btn_normal := make_flat(p["surface2"], 12, 14.0, 10.0, p["hairline"], 1)
-	var btn_hover := make_flat(p["surface2"].lightened(0.06), 12, 14.0, 10.0, p["hairline"], 1)
-	var btn_pressed := make_flat(p["accent_soft"], 12, 14.0, 10.0, p["accent"], 1)
+	# Buttons (borderless tonal surfaces — zero jagged corner outlines)
+	var btn_normal := make_flat(p["surface2"], 12, 14.0, 10.0)
+	var btn_hover := make_flat(p["surface2"].lightened(0.06), 12, 14.0, 10.0)
+	var btn_pressed := make_flat(p["accent_soft"], 12, 14.0, 10.0)
 	var btn_disabled := make_flat(p["surface"], 12, 14.0, 10.0)
 	var btn_focus := StyleBoxEmpty.new()
 
@@ -221,9 +224,9 @@ static func build_godot_theme(theme_id: String = "") -> Theme:
 	t.set_stylebox("focus", "CheckButton", StyleBoxEmpty.new())
 	t.set_color("font_color", "CheckButton", p["fg"])
 
-	# LineEdit (pill search / clean input)
-	var le_normal := make_flat(p["surface"], 20, 16.0, 8.0, p["hairline"], 1)
-	var le_focus := make_flat(p["surface"], 20, 16.0, 8.0, p["accent"], 1)
+	# LineEdit (borderless tonal pill search / clean input)
+	var le_normal := make_flat(p["surface"], 20, 16.0, 8.0)
+	var le_focus := make_flat(p["surface2"], 20, 16.0, 8.0)
 	t.set_stylebox("normal", "LineEdit", le_normal)
 	t.set_stylebox("focus", "LineEdit", le_focus)
 	t.set_color("font_color", "LineEdit", p["fg"])
@@ -232,7 +235,7 @@ static func build_godot_theme(theme_id: String = "") -> Theme:
 
 	# PanelContainer & PopupMenu
 	t.set_stylebox("panel", "PanelContainer", make_flat(p["bg"], 0, 0.0, 0.0))
-	t.set_stylebox("panel", "PopupMenu", make_flat(p["surface"], 14, 6.0, 6.0, p["hairline"], 1))
+	t.set_stylebox("panel", "PopupMenu", make_flat(p["surface2"], 14, 6.0, 6.0))
 	t.set_stylebox("hover", "PopupMenu", make_flat(p["accent_soft"], 8, 8.0, 6.0))
 	t.set_color("font_color", "PopupMenu", p["fg"])
 	t.set_color("font_hover_color", "PopupMenu", p["accent"])

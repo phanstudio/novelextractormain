@@ -115,7 +115,8 @@ func _is_on_read_scene() -> bool:
 
 func _refresh_state() -> void:
 	var model: BaseTTSModel = Globals.tts_model if Globals else null
-	var should_show: bool = (model != null) and model.has_active_session() and not _is_on_read_scene()
+	var read_aloud: bool = Globals.is_read_aloud_enabled() if Globals else true
+	var should_show: bool = read_aloud and (model != null) and model.has_active_session() and not _is_on_read_scene()
 
 	if should_show:
 		var novel_title: String = model.active_novel_key
