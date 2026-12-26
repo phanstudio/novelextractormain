@@ -39,24 +39,51 @@ func _ready() -> void:
 	b_group = ButtonGroup.new()
 	b_group.allow_unpress = true
 	if Globals.selected_novel:
-		novel_name.text = Globals.selected_novel
-		chapter_list = Globals.novel_data.novels[Globals.selected_novel].chapters.keys()
+		var novel_obj: NovelData = Globals.novel_data.novels[Globals.selected_novel]
+		novel_name.text = novel_obj.name if not novel_obj.name.is_empty() else Globals.selected_novel
+		chapter_list = novel_obj.chapters.keys()
+		tts_model = Globals.get_tts_model()
+		var chap_paths: Array[String] = []
+		var base_url: String = ""
 		if OS.has_feature("android"):
-			tts_model = AndriodTTSModel.new()
-			tts_model.chap_path_list = Array(chapter_list.map(func(element): return "chapter_%s.txt"%element), TYPE_STRING, "", null)
-			var chap_values := Globals.novel_data.novels[Globals.selected_novel].chapters.values()
+			chap_paths = Array(chapter_list.map(func(element): return "chapter_%s.txt" % element), TYPE_STRING, "", null)
+			var chap_values := novel_obj.chapters.values()
 			if not chap_values.is_empty():
-				tts_model.chap_url = str(chap_values[0]).split("/chapter_")[0]
-		else:
-			tts_model = DefualtTTSModel.new()
-		tts_model.selected_chapter = Globals.selected_chapter
-		tts_model.chapter_list = chapter_list
-		tts_model.change_chapter.connect(_on_change_chapter)
-		tts_model.verse_changed.connect(_on_verse_changed)
-		tts_model.playing_changed.connect(_on_playbuttton_changed)
-		add_child(tts_model)
+				base_url = str(chap_values[0]).split("/chapter_")[0]
+		if not tts_model.change_chapter.is_connected(_on_change_chapter):
+			tts_model.change_chapter.connect(_on_change_chapter)
+		if not tts_model.verse_changed.is_connected(_on_verse_changed):
+			tts_model.verse_changed.connect(_on_verse_changed)
+		if not tts_model.playing_changed.is_connected(_on_playbuttton_changed):
+			tts_model.playing_changed.connect(_on_playbuttton_changed)
+		var reattached: bool = tts_model.configure_session(
+			Globals.selected_novel,
+			chapter_list,
+			Globals.selected_chapter,
+			chap_paths,
+			base_url
+		)
 		load_novel()
+		if reattached:
+			tts_index = tts_model.tts_index
+			play.set_pressed_no_signal(tts_model.play_pressed)
+			if tts_model.is_playing:
+				play_audio()
+			elif tts_model.is_paused:
+				play.icon = CIRCLE_STOP
+				pause.show()
+				pause.icon = STEP_FORWARD
+			update_verse(tts_index, true)
 	voice_id = Globals.voice_id
+
+func _exit_tree() -> void:
+	if tts_model:
+		if tts_model.change_chapter.is_connected(_on_change_chapter):
+			tts_model.change_chapter.disconnect(_on_change_chapter)
+		if tts_model.verse_changed.is_connected(_on_verse_changed):
+			tts_model.verse_changed.disconnect(_on_verse_changed)
+		if tts_model.playing_changed.is_connected(_on_playbuttton_changed):
+			tts_model.playing_changed.disconnect(_on_playbuttton_changed)
 
 func load_novel():
 	if Globals.selected_novel:

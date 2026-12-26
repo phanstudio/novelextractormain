@@ -3,12 +3,15 @@ signal display_settings_changed
 
 const save_path: String = "user://save.tres"
 const WINDOW_EXPAND_SCALES: Array[float] = [1.0, 1.2, 1.5, 1.8, 2.0]
+const NOW_READING_PILL_SCENE = preload("res://scene/custom_components/now_reading_pill.tscn")
 
 var novel_data: NovelSave
 var selected_novel: String
 var selected_chapter: int
 var max_chapters: int
 var voice_id
+var tts_model: BaseTTSModel = null
+var _now_reading_pill: CanvasLayer = null
 #var loaded: String
 
 func _ready() -> void:
@@ -20,6 +23,27 @@ func _ready() -> void:
 	var auto_res: Dictionary = LibraryBackupManager.check_and_run_auto_backup(novel_data)
 	if auto_res.get("ran", false) and auto_res.get("ok", false):
 		save_info()
+	if _now_reading_pill == null:
+		_now_reading_pill = NOW_READING_PILL_SCENE.instantiate()
+		add_child(_now_reading_pill)
+
+func get_tts_model() -> BaseTTSModel:
+	if tts_model == null:
+		if OS.has_feature("android"):
+			tts_model = AndriodTTSModel.new()
+		else:
+			tts_model = DefualtTTSModel.new()
+		add_child(tts_model)
+	return tts_model
+
+func open_active_reading_session() -> void:
+	if tts_model == null or tts_model.active_novel_key.is_empty():
+		return
+	if not novel_data.novels.has(tts_model.active_novel_key):
+		return
+	selected_novel = tts_model.active_novel_key
+	selected_chapter = tts_model.selected_chapter
+	get_tree().change_scene_to_file("res://scene/read.tscn")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

@@ -1,0 +1,134 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scene/custom_components/scripts/now_reading_pill.gd" id="1_pill"]
+[ext_resource type="Texture2D" uid="uid://d63x7a0s5p6y8" path="res://assets/svg/play.svg" id="2_play"]
+[ext_resource type="Texture2D" uid="uid://bcrkgncj31yaj" path="res://assets/svg/x.svg" id="3_close"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glass"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.06, 0.07, 0.12, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.18)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 10
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_btn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_circle"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0.12)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[node name="NowReadingLayer" type="CanvasLayer"]
+layer = 50
+script = ExtResource("1_pill")
+
+[node name="Anchor" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 72.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Pill" type="PanelContainer" parent="Anchor"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -128.0
+offset_top = 8.0
+offset_right = 128.0
+offset_bottom = 46.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_glass")
+
+[node name="HBox" type="HBoxContainer" parent="Anchor/Pill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="EqBox" type="HBoxContainer" parent="Anchor/Pill/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(14, 16)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Bar1" type="ColorRect" parent="Anchor/Pill/HBox/EqBox"]
+custom_minimum_size = Vector2(3, 6)
+layout_mode = 2
+size_flags_vertical = 8
+color = Color(0.901961, 0.223529, 0.27451, 1)
+
+[node name="Bar2" type="ColorRect" parent="Anchor/Pill/HBox/EqBox"]
+custom_minimum_size = Vector2(3, 12)
+layout_mode = 2
+size_flags_vertical = 8
+color = Color(0.901961, 0.223529, 0.27451, 1)
+
+[node name="Bar3" type="ColorRect" parent="Anchor/Pill/HBox/EqBox"]
+custom_minimum_size = Vector2(3, 8)
+layout_mode = 2
+size_flags_vertical = 8
+color = Color(0.901961, 0.223529, 0.27451, 1)
+
+[node name="TitleButton" type="Button" parent="Anchor/Pill/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+text = "Novel · Ch. 1"
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="PlayPauseButton" type="Button" parent="Anchor/Pill/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_circle")
+icon = ExtResource("2_play")
+icon_alignment = 1
+expand_icon = true
+
+[node name="CloseButton" type="Button" parent="Anchor/Pill/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("3_close")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[connection signal="pressed" from="Anchor/Pill/HBox/TitleButton" to="." method="_on_title_button_pressed"]
+[connection signal="pressed" from="Anchor/Pill/HBox/PlayPauseButton" to="." method="_on_play_pause_pressed"]
+[connection signal="pressed" from="Anchor/Pill/HBox/CloseButton" to="." method="_on_close_pressed"]
