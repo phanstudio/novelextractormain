@@ -250,6 +250,10 @@ func _apply_theme() -> void:
 		AppTheme.style_danger_button(clear_temp_cache_btn, 12)
 	if clear_all_downloads_btn:
 		AppTheme.style_danger_button(clear_all_downloads_btn, 12)
+	var save_btn := get_node_or_null("MarginContainer/Main/footer/Button") as Button
+	if save_btn:
+		save_btn.custom_minimum_size = Vector2(120, 40)
+		AppTheme.style_primary_button(save_btn, 18)
 	var cur_tid: String = Globals.get_app_theme_id()
 	for tid in _theme_cards.keys():
 		var card := _theme_cards[tid] as Button

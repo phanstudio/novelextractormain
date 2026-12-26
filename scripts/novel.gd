@@ -95,13 +95,24 @@ func _apply_theme() -> void:
 	if body and body.get_parent() is PanelContainer:
 		(body.get_parent() as PanelContainer).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
-	# Compact Tachiyomi cover size (92x132) + hero spacing
+	# Compact Tachiyomi cover size (92x132) inside 8px rounded clip container + hero spacing
 	if novel_cover:
 		novel_cover.custom_minimum_size = Vector2(92, 132)
 		novel_cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		var hero := novel_cover.get_parent() as HBoxContainer
-		if hero:
+		if novel_cover.get_parent() is HBoxContainer:
+			var hero := novel_cover.get_parent() as HBoxContainer
 			hero.add_theme_constant_override("separation", 14)
+			var cover_idx: int = novel_cover.get_index()
+			var clip_panel := PanelContainer.new()
+			clip_panel.name = "CoverClip"
+			clip_panel.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+			clip_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			clip_panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 9, 0.0, 0.0))
+			hero.add_child(clip_panel)
+			hero.move_child(clip_panel, cover_idx)
+			novel_cover.reparent(clip_panel, false)
+		elif novel_cover.get_parent() is PanelContainer:
+			(novel_cover.get_parent() as PanelContainer).add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 9, 0.0, 0.0))
 
 	# Compact left-aligned Tachiyomi action row (remove wasted spacer)
 	if save_button and save_button.get_parent() is HBoxContainer:

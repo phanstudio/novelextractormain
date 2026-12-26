@@ -437,4 +437,7 @@ func on_prev_pressed():
 	super.on_prev_pressed()
 
 func _on_settings_pressed() -> void:
-	readsettings.show()
+	if readsettings and readsettings.has_method("open_sheet"):
+		readsettings.open_sheet()
+	elif readsettings:
+		readsettings.show()

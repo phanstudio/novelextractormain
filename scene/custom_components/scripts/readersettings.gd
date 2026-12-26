@@ -26,16 +26,45 @@ const TEXT_ALIGNS: Dictionary = {
 var _voice_ids: PackedStringArray = PackedStringArray()
 var _story_font_option: OptionButton = null
 var _theme_option: OptionButton = null
+var _grabber_bar: Panel = null
+var _sheet_tween: Tween = null
 const FONT_IDS: Array[String] = ["lora", "garamond", "inter"]
 const THEME_IDS: Array[String] = ["dusk", "midnight", "parchment", "oled"]
 
 func _ready() -> void:
+	_inject_grabber_handle()
 	_inject_literary_controls()
 	_populate_voices()
 	_load_saved_settings()
 	_apply_theme()
 	if Globals and Globals.has_signal("theme_changed"):
 		Globals.theme_changed.connect(_apply_theme)
+
+func _inject_grabber_handle() -> void:
+	var root_vbox := get_node_or_null("PanelContainer/SafeMargin/RootVBox") as VBoxContainer
+	if root_vbox == null or _grabber_bar != null:
+		return
+	var wrap := CenterContainer.new()
+	wrap.custom_minimum_size = Vector2(0, 10)
+	_grabber_bar = Panel.new()
+	_grabber_bar.custom_minimum_size = Vector2(40, 4)
+	wrap.add_child(_grabber_bar)
+	root_vbox.add_child(wrap)
+	root_vbox.move_child(wrap, 0)
+
+func open_sheet() -> void:
+	visible = true
+	var panel := get_node_or_null("PanelContainer") as Control
+	if panel == null:
+		return
+	if _sheet_tween:
+		_sheet_tween.kill()
+	var target_top: float = 90.0
+	panel.offset_top = maxf(target_top + 180.0, get_viewport_rect().size.y * 0.5)
+	panel.modulate.a = 0.0
+	_sheet_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_sheet_tween.tween_property(panel, "offset_top", target_top, 0.24)
+	_sheet_tween.tween_property(panel, "modulate:a", 1.0, 0.18)
 
 func _apply_theme() -> void:
 	var p := AppTheme.get_palette()
@@ -45,6 +74,11 @@ func _apply_theme() -> void:
 			sb.corner_radius_bottom_left = 0
 			sb.corner_radius_bottom_right = 0
 			child.add_theme_stylebox_override("panel", sb)
+	if _grabber_bar:
+		_grabber_bar.add_theme_stylebox_override("panel", AppTheme.make_flat(p["faint"], 2, 0.0, 0.0))
+	var close_btn := get_node_or_null("PanelContainer/SafeMargin/RootVBox/Header/CloseButton") as Button
+	if close_btn:
+		AppTheme.style_ghost_icon_button(close_btn, true)
 	# Clear hardcoded LabelSettings so light themes (Warm Parchment) render crisp dark ink
 	_clear_label_settings_recursive(self, p)
 
@@ -188,6 +222,8 @@ func _on_voices_item_selected(index: int) -> void:
 func _on_speed_changed(val: float) -> void:
 	speed_value.text = "%.1fx" % val
 	Globals.novel_data.settings["tts_rate"] = val
+	if voice_parent and voice_parent.get("speed_chip") != null:
+		voice_parent.get("speed_chip").text = "%.1f×" % val
 	_sync_to_tts_model()
 
 func _on_pitch_changed(val: float) -> void:
