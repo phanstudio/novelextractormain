@@ -2,6 +2,17 @@ extends Page
 
 @onready var window_expand: OptionDropdown = %WindowExpand
 @onready var immersive_mode_toggle: CheckButton = %ImmersiveModeToggle
+@onready var default_voice_option: OptionButton = %DefaultVoiceOption
+@onready var default_speed_slider: HSlider = %DefaultSpeedSlider
+@onready var default_speed_value: Label = %DefaultSpeedValue
+@onready var default_pitch_slider: HSlider = %DefaultPitchSlider
+@onready var default_pitch_value: Label = %DefaultPitchValue
+@onready var default_tts_vol_slider: HSlider = %DefaultTtsVolSlider
+@onready var default_tts_vol_value: Label = %DefaultTtsVolValue
+@onready var default_call_option: OptionButton = %DefaultCallOption
+@onready var default_audio_option: OptionButton = %DefaultAudioOption
+@onready var default_align_option: OptionButton = %DefaultAlignOption
+@onready var default_skip_option: OptionButton = %DefaultSkipOption
 @onready var auto_backup_option: OptionButton = %AutoBackupOption
 @onready var include_chapters_toggle: CheckButton = %IncludeChaptersToggle
 @onready var backups_list: VBoxContainer = %BackupsList
@@ -14,7 +25,9 @@ extends Page
 @onready var confirm_dialog: ConfirmationDialog = %ConfirmActionDialog
 
 const AUTO_BACKUP_KEYS: Array[String] = ["off", "daily", "weekly"]
+const INTERRUPT_MODES: Array[String] = ["pause", "duck", "keep"]
 
+var _voice_ids: PackedStringArray = PackedStringArray()
 var _export_as_zip: bool = true
 var _import_replace_mode: bool = false
 var _pending_confirm_action: Callable
@@ -30,6 +43,8 @@ func _ready() -> void:
 	var include_chaps: bool = bool(Globals.novel_data.settings.get("backup_include_chapters", true))
 	include_chapters_toggle.set_pressed_no_signal(include_chaps)
 
+	_populate_default_voices()
+	_sync_reading_defaults_ui()
 	_refresh_backups_list()
 	_refresh_storage_list()
 
@@ -245,8 +260,124 @@ func _show_status(msg: String, is_error: bool = false) -> void:
 
 func _on_tab_container_tab_changed(tab: int) -> void:
 	if tab == get_index():
+		_sync_reading_defaults_ui()
 		_refresh_backups_list()
 		_refresh_storage_list()
+
+func _format_voice_label(raw_id: String, index: int) -> String:
+	var cleaned: String = raw_id
+	if ":" in cleaned:
+		cleaned = cleaned.split(":")[-1]
+	cleaned = cleaned.replace("com.samsung.SMT.", "").replace("com.google.android.tts.", "")
+	cleaned = cleaned.replace("#", " ").replace("_", " ").replace("-", " ").strip_edges()
+	while "  " in cleaned:
+		cleaned = cleaned.replace("  ", " ")
+	if cleaned.is_empty():
+		cleaned = "Voice %d" % (index + 1)
+	if cleaned.length() > 24:
+		cleaned = cleaned.substr(0, 21) + "..."
+	return cleaned
+
+func _populate_default_voices() -> void:
+	if not default_voice_option:
+		return
+	default_voice_option.clear()
+	_voice_ids = DisplayServer.tts_get_voices_for_language("en")
+	var popup := default_voice_option.get_popup()
+	if popup:
+		popup.max_size = Vector2i(360, 320)
+	if _voice_ids.is_empty():
+		default_voice_option.add_item("Default Voice", 0)
+		default_voice_option.disabled = true
+		return
+	default_voice_option.disabled = false
+	for i in range(_voice_ids.size()):
+		default_voice_option.add_item(_format_voice_label(_voice_ids[i], i), i)
+
+func _sync_reading_defaults_ui() -> void:
+	if not Globals or not Globals.novel_data:
+		return
+	var s: Dictionary = Globals.novel_data.settings
+	if default_voice_option and not _voice_ids.is_empty():
+		var saved_v: String = str(s.get("tts_voice", Globals.voice_id if Globals.voice_id else ""))
+		var idx: int = _voice_ids.find(saved_v)
+		default_voice_option.select(idx if idx >= 0 else 0)
+	var rate: float = clampf(float(s.get("tts_rate", 1.0)), 0.5, 2.5)
+	if default_speed_slider:
+		default_speed_slider.set_value_no_signal(rate)
+		default_speed_value.text = "%.1fx" % rate
+	var pitch: float = clampf(float(s.get("tts_pitch", 1.0)), 0.5, 2.0)
+	if default_pitch_slider:
+		default_pitch_slider.set_value_no_signal(pitch)
+		default_pitch_value.text = "%.1f" % pitch
+	var vol: int = clampi(int(s.get("tts_volume", 100)), 0, 100)
+	if default_tts_vol_slider:
+		default_tts_vol_slider.set_value_no_signal(vol)
+		default_tts_vol_value.text = "%d%%" % vol
+	if default_call_option:
+		default_call_option.select(max(0, INTERRUPT_MODES.find(str(s.get("interrupt_calls", "pause")))))
+	if default_audio_option:
+		default_audio_option.select(max(0, INTERRUPT_MODES.find(str(s.get("interrupt_audio", "pause")))))
+	if default_align_option:
+		default_align_option.select(clampi(int(s.get("text_align", 0)), 0, default_align_option.item_count - 1))
+	if default_skip_option:
+		default_skip_option.select(clampi(int(s.get("skip_last_few", 0)), 0, default_skip_option.item_count - 1))
+
+func _apply_reading_defaults_live() -> void:
+	if Globals and Globals.tts_model:
+		Globals.tts_model.apply_tts_settings()
+
+func _on_default_voice_selected(index: int) -> void:
+	if index >= 0 and index < _voice_ids.size():
+		Globals.voice_id = _voice_ids[index]
+		Globals.novel_data.settings["tts_voice"] = Globals.voice_id
+		_apply_reading_defaults_live()
+
+func _on_default_speed_changed(val: float) -> void:
+	default_speed_value.text = "%.1fx" % val
+	Globals.novel_data.settings["tts_rate"] = val
+	_apply_reading_defaults_live()
+
+func _on_default_pitch_changed(val: float) -> void:
+	default_pitch_value.text = "%.1f" % val
+	Globals.novel_data.settings["tts_pitch"] = val
+	_apply_reading_defaults_live()
+
+func _on_default_tts_vol_changed(val: float) -> void:
+	default_tts_vol_value.text = "%d%%" % int(val)
+	Globals.novel_data.settings["tts_volume"] = int(val)
+	_apply_reading_defaults_live()
+
+func _on_default_sample_pressed() -> void:
+	var vid: String = str(Globals.voice_id) if Globals.voice_id else ""
+	if vid.is_empty() and not _voice_ids.is_empty():
+		vid = _voice_ids[0]
+	if vid.is_empty():
+		return
+	DisplayServer.tts_stop()
+	DisplayServer.tts_speak(
+		"This is a sample of your default reading voice.",
+		vid,
+		int(default_tts_vol_slider.value),
+		float(default_pitch_slider.value),
+		float(default_speed_slider.value)
+	)
+
+func _on_default_call_selected(index: int) -> void:
+	if index >= 0 and index < INTERRUPT_MODES.size():
+		Globals.novel_data.settings["interrupt_calls"] = INTERRUPT_MODES[index]
+		_apply_reading_defaults_live()
+
+func _on_default_audio_selected(index: int) -> void:
+	if index >= 0 and index < INTERRUPT_MODES.size():
+		Globals.novel_data.settings["interrupt_audio"] = INTERRUPT_MODES[index]
+		_apply_reading_defaults_live()
+
+func _on_default_align_selected(index: int) -> void:
+	Globals.novel_data.settings["text_align"] = index
+
+func _on_default_skip_selected(index: int) -> void:
+	Globals.novel_data.settings["skip_last_few"] = index
 
 func _refresh_storage_list() -> void:
 	if not storage_list or not storage_summary_label:

@@ -7,8 +7,6 @@ extends Control
 @onready var pitch_value: Label = %PitchValue
 @onready var tts_vol_slider: HSlider = %TtsVolSlider
 @onready var tts_vol_value: Label = %TtsVolValue
-@onready var music_vol_slider: HSlider = %MusicVolSlider
-@onready var music_vol_value: Label = %MusicVolValue
 @onready var call_interrupt_option: OptionButton = %CallInterruptOption
 @onready var audio_interrupt_option: OptionButton = %AudioInterruptOption
 @onready var align_option: OptionButton = %AlignOption
@@ -81,10 +79,6 @@ func _load_saved_settings() -> void:
 	tts_vol_slider.set_value_no_signal(tts_vol)
 	tts_vol_value.text = "%d%%" % tts_vol
 
-	var music_vol: int = clampi(int(s.get("music_volume", 50)), 0, 100)
-	music_vol_slider.set_value_no_signal(music_vol)
-	music_vol_value.text = "%d%%" % music_vol
-
 	var call_mode: String = str(s.get("interrupt_calls", "pause"))
 	call_interrupt_option.select(max(0, INTERRUPT_MODES.find(call_mode)))
 
@@ -143,11 +137,6 @@ func _on_sample_pressed() -> void:
 func _on_tts_vol_changed(val: float) -> void:
 	tts_vol_value.text = "%d%%" % int(val)
 	Globals.novel_data.settings["tts_volume"] = int(val)
-	_sync_to_tts_model()
-
-func _on_music_vol_changed(val: float) -> void:
-	music_vol_value.text = "%d%%" % int(val)
-	Globals.novel_data.settings["music_volume"] = int(val)
 	_sync_to_tts_model()
 
 func _on_call_interrupt_selected(index: int) -> void:

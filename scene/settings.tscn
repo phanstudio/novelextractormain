@@ -112,6 +112,199 @@ text = "Immersive Mode:"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="HSeparatorReading" type="HSeparator" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="ReadingDefaultsHeader" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Default Reading Settings"
+label_settings = SubResource("LabelSettings_section")
+
+[node name="DefaultVoiceRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultVoiceRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Voice:"
+
+[node name="DefaultVoiceOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultVoiceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="DefaultSpeedRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSpeedRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Speed:"
+
+[node name="DefaultSpeedSlider" type="HSlider" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 2.5
+step = 0.1
+value = 1.0
+
+[node name="DefaultSpeedValue" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSpeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "1.0x"
+horizontal_alignment = 2
+
+[node name="DefaultPitchRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultPitchRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Pitch:"
+
+[node name="DefaultPitchSlider" type="HSlider" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultPitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="DefaultPitchValue" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultPitchRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "1.0"
+horizontal_alignment = 2
+
+[node name="DefaultTtsVolRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultTtsVolRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Reading Vol:"
+
+[node name="DefaultTtsVolSlider" type="HSlider" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultTtsVolRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="DefaultTtsVolValue" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultTtsVolRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="DefaultSampleButton" type="Button" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Play Voice Sample"
+
+[node name="DefaultCallRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultCallRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "On Phone Call:"
+
+[node name="DefaultCallOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultCallRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Pause"
+popup/item_0/id = 0
+popup/item_1/text = "Lower Volume"
+popup/item_1/id = 1
+popup/item_2/text = "Keep Reading"
+popup/item_2/id = 2
+
+[node name="DefaultAudioRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultAudioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "On Other Music/Audio:"
+
+[node name="DefaultAudioOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultAudioRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Pause"
+popup/item_0/id = 0
+popup/item_1/text = "Lower Volume"
+popup/item_1/id = 1
+popup/item_2/text = "Keep Reading"
+popup/item_2/id = 2
+
+[node name="DefaultAlignRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultAlignRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Text Alignment:"
+
+[node name="DefaultAlignOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultAlignRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 4
+popup/item_0/text = "left"
+popup/item_0/id = 0
+popup/item_1/text = "center"
+popup/item_1/id = 1
+popup/item_2/text = "right"
+popup/item_2/id = 2
+popup/item_3/text = "fill"
+popup/item_3/id = 3
+
+[node name="DefaultSkipRow" type="HBoxContainer" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSkipRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Skip Last Few:"
+
+[node name="DefaultSkipOption" type="OptionButton" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSkipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 5
+popup/item_0/text = "0"
+popup/item_0/id = 0
+popup/item_1/text = "-1"
+popup/item_1/id = 1
+popup/item_2/text = "-2"
+popup/item_2/id = 2
+popup/item_3/text = "-3"
+popup/item_3/id = 3
+popup/item_4/text = "-4"
+popup/item_4/id = 4
+
 [node name="HSeparator1" type="HSeparator" parent="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer" unique_id=1169261920]
 layout_mode = 2
 
@@ -288,6 +481,15 @@ title = "Confirm Action"
 
 [connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/WindowExpand" to="." method="_on_window_expand_item_selected"]
 [connection signal="toggled" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImmersiveModeRow/ImmersiveModeToggle" to="." method="_on_immersive_mode_toggled"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultVoiceRow/DefaultVoiceOption" to="." method="_on_default_voice_selected"]
+[connection signal="value_changed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSpeedRow/DefaultSpeedSlider" to="." method="_on_default_speed_changed"]
+[connection signal="value_changed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultPitchRow/DefaultPitchSlider" to="." method="_on_default_pitch_changed"]
+[connection signal="value_changed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultTtsVolRow/DefaultTtsVolSlider" to="." method="_on_default_tts_vol_changed"]
+[connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSampleButton" to="." method="_on_default_sample_pressed"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultCallRow/DefaultCallOption" to="." method="_on_default_call_selected"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultAudioRow/DefaultAudioOption" to="." method="_on_default_audio_selected"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultAlignRow/DefaultAlignOption" to="." method="_on_default_align_selected"]
+[connection signal="item_selected" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/DefaultSkipRow/DefaultSkipOption" to="." method="_on_default_skip_selected"]
 [connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ExportButtons/ExportZipButton" to="." method="_on_export_zip_button_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ExportButtons/ExportJsonButton" to="." method="_on_export_json_button_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/ImportButtons/ImportMergeButton" to="." method="_on_import_merge_button_pressed"]

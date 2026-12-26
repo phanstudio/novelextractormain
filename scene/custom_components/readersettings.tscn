@@ -200,31 +200,6 @@ layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="MusicVolRow" type="HBoxContainer" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Label" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow"]
-custom_minimum_size = Vector2(110, 0)
-layout_mode = 2
-text = "Music Vol:"
-
-[node name="MusicVolSlider" type="HSlider" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 100.0
-step = 5.0
-value = 50.0
-
-[node name="MusicVolValue" type="Label" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 0)
-layout_mode = 2
-text = "50%"
-horizontal_alignment = 2
-
 [node name="Sep2" type="HSeparator" parent="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer"]
 layout_mode = 2
 
@@ -338,7 +313,6 @@ popup/item_4/id = 4
 [connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/PitchRow/PitchSlider" to="." method="_on_pitch_changed"]
 [connection signal="pressed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/SampleButton" to="." method="_on_sample_pressed"]
 [connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/TtsVolRow/TtsVolSlider" to="." method="_on_tts_vol_changed"]
-[connection signal="value_changed" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/MusicVolRow/MusicVolSlider" to="." method="_on_music_vol_changed"]
 [connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/CallRow/CallInterruptOption" to="." method="_on_call_interrupt_selected"]
 [connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AudioRow/AudioInterruptOption" to="." method="_on_audio_interrupt_selected"]
 [connection signal="item_selected" from="PanelContainer/SafeMargin/RootVBox/ScrollContainer/VBoxContainer/AlignRow/AlignOption" to="." method="_on_text_align_item_selected"]

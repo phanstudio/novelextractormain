@@ -25,6 +25,7 @@ var skip_chapters = 0
 var tts_model: BaseTTSModel
 var _last_user_scroll_ms: int = 0
 var _scroll_tween: Tween
+var _highlighted_verse_index: int = -1
 
 const AUDIO_LINES = preload("res://assets/svg/audio-lines.svg")
 const AUDIO_WAVEFORM = preload("res://assets/svg/audio-waveform.svg")
@@ -114,6 +115,7 @@ func load_novel():
 		var loaded_text:String = Globals.novel_data.load_chapter_text(Globals.novel_data.novels[Globals.selected_novel], Globals.selected_chapter)
 		tts_chunks = TextFormater.format_text(loaded_text)
 		tts_index = 0
+		_highlighted_verse_index = -1
 		update_max(tts_chunks.size())
 
 func update_max(new_max:int):
@@ -225,13 +227,20 @@ func _mark_user_scrolling() -> void:
 func update_verse(index: int, value: bool = false, force_scroll: bool = false):
 	if index < 0 or index >= chapbody.get_child_count():
 		return
+	if value and _highlighted_verse_index >= 0 and _highlighted_verse_index != index and _highlighted_verse_index < chapbody.get_child_count():
+		var prev_btn := chapbody.get_child(_highlighted_verse_index) as Button
+		if prev_btn and prev_btn.button_pressed:
+			prev_btn.set_pressed_no_signal(false)
 	var update_button := chapbody.get_child(index) as Button
 	if update_button == null:
 		return
 	if update_button.button_pressed != value:
 		update_button.set_pressed_no_signal(value)
 	if value:
+		_highlighted_verse_index = index
 		call_deferred("_smooth_scroll_to_verse", index, force_scroll)
+	elif _highlighted_verse_index == index:
+		_highlighted_verse_index = -1
 
 func _smooth_scroll_to_verse(index: int, force_scroll: bool = false) -> void:
 	if not is_inside_tree() or not reader_scroll or index < 0 or index >= chapbody.get_child_count():
