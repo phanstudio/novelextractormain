@@ -3,8 +3,9 @@ signal display_settings_changed
 signal theme_changed
 
 const save_path: String = "user://save.tres"
-const WINDOW_EXPAND_SCALES: Array[float] = [0.0, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 3.5]
-const WINDOW_EXPAND_LABELS: Array[String] = ["Auto", "1.0", "1.25", "1.5", "2.0", "2.5", "3.0", "3.5"]
+const WINDOW_EXPAND_LABELS: Array[String] = ["Auto", "Compact", "Default", "Large", "Extra Large"]
+const WINDOW_EXPAND_DESKTOP: Array[float] = [0.0, 1.0, 1.25, 1.5, 1.75]
+const WINDOW_EXPAND_MOBILE: Array[float] = [0.0, 2.1, 2.45, 2.75, 3.0]
 const NOW_READING_PILL_SCENE = preload("res://scene/custom_components/now_reading_pill.tscn")
 
 var novel_data: NovelSave
@@ -76,17 +77,17 @@ func get_recommended_scale_factor() -> float:
 	if OS.has_feature("android") or OS.has_feature("ios"):
 		var dpi: int = DisplayServer.screen_get_dpi()
 		if dpi > 0:
-			return clampf(float(dpi) / 155.0, 2.4, 3.4)
-		return 2.75
+			return clampf(float(dpi) / 170.0, 2.2, 2.8)
+		return 2.45
 	return 1.25
 
 func apply_display_settings() -> void:
 	if novel_data == null:
 		return
-	var expand_index: int = int(novel_data.settings.get("window_expand", 0))
-	var factor: float = get_recommended_scale_factor()
-	if expand_index > 0 and expand_index < WINDOW_EXPAND_SCALES.size():
-		factor = WINDOW_EXPAND_SCALES[expand_index]
+	var expand_index: int = clampi(int(novel_data.settings.get("window_expand", 0)), 0, WINDOW_EXPAND_LABELS.size() - 1)
+	var is_mobile: bool = OS.has_feature("android") or OS.has_feature("ios")
+	var table: Array[float] = WINDOW_EXPAND_MOBILE if is_mobile else WINDOW_EXPAND_DESKTOP
+	var factor: float = get_recommended_scale_factor() if expand_index == 0 else table[expand_index]
 	if get_window():
 		get_window().content_scale_factor = factor
 	set_immersive_mode(is_immersive_mode(), false)

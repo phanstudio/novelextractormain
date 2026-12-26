@@ -41,6 +41,8 @@ const SETTINGS_TABS := [
 ]
 const THEME_ORDER: Array[String] = ["dusk", "midnight", "parchment", "oled"]
 const FONT_ORDER: Array[String] = ["lora", "garamond", "inter"]
+const LAYOUT_KEYS: Array[String] = ["auto", "2col", "3col", "centered"]
+const LAYOUT_LABELS: Array[String] = ["Auto Fill", "2 Columns", "3 Columns", "Centered"]
 
 var _voice_ids: PackedStringArray = PackedStringArray()
 var _export_as_zip: bool = true
@@ -48,13 +50,13 @@ var _import_replace_mode: bool = false
 var _pending_confirm_action: Callable
 var _active_tab: String = "appearance"
 var _tab_buttons: Dictionary = {}
+var _tab_pages: Dictionary = {} # tab_id -> VBoxContainer
 var _theme_cards: Dictionary = {}
-var _appearance_extras: Control = null
-var _story_font_row: Control = null
-var _read_aloud_row: Control = null
 var _story_font_option: OptionButton = null
 var _cover_pct_toggle: CheckButton = null
 var _read_aloud_toggle: CheckButton = null
+var _library_layout_option: OptionButton = null
+var _segmented_wrap: PanelContainer = null
 
 func _ready() -> void:
 	_populate_window_expand_options()
@@ -84,49 +86,82 @@ func _ready() -> void:
 			Globals.download_manager.queue_updated.connect(_on_download_queue_updated)
 		_on_download_queue_updated(Globals.download_manager.get_pending_count(), Globals.download_manager.get_status_text())
 
+func _make_section_header(title: String) -> Label:
+	var lbl := Label.new()
+	lbl.text = title.to_upper()
+	lbl.theme_type_variation = &"SectionHeader"
+	return lbl
+
+func _make_inset_card() -> Dictionary:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"InsetCard"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 10)
+	card.add_child(vbox)
+	return {"card": card, "box": vbox}
+
+func _move_existing(src_parent: Node, node_name: String, dst_parent: Node) -> Node:
+	var n := src_parent.get_node_or_null(node_name)
+	if n != null:
+		n.reparent(dst_parent, false)
+		n.visible = true
+	return n
+
 func _setup_tabbed_settings_ui() -> void:
 	var main_vbox := get_node_or_null("MarginContainer/Main") as VBoxContainer
 	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
 	if main_vbox == null or list_vbox == null:
 		return
 
-	# Horizontal Pill Tab Bar right under the title
-	var tab_scroll := ScrollContainer.new()
-	tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tab_scroll.custom_minimum_size = Vector2(0, 42)
+	# Hide redundant bottom Save footer (all settings auto-save immediately)
+	var footer := main_vbox.get_node_or_null("footer")
+	if footer:
+		footer.visible = false
+
+	# Full-width non-scrolling segmented pill bar (ZERO horizontal scrollbar, never clips Data!)
+	_segmented_wrap = PanelContainer.new()
+	_segmented_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tab_hbox := HBoxContainer.new()
-	tab_hbox.add_theme_constant_override("separation", 6)
-	tab_scroll.add_child(tab_hbox)
+	tab_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_hbox.add_theme_constant_override("separation", 4)
+	_segmented_wrap.add_child(tab_hbox)
 
 	for tab_def in SETTINGS_TABS:
 		var tid: String = str(tab_def["id"])
 		var btn := Button.new()
 		btn.text = str(tab_def["label"])
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(74, 34)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 36)
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.pressed.connect(_select_settings_tab.bind(tid))
 		tab_hbox.add_child(btn)
 		_tab_buttons[tid] = btn
 
-	main_vbox.add_child(tab_scroll)
-	main_vbox.move_child(tab_scroll, 1)
+	main_vbox.add_child(_segmented_wrap)
+	main_vbox.move_child(_segmented_wrap, 1)
 
-	# Appearance extras: 2x2 Whole-App Theme Cards + Show % on Covers toggle
-	var app_box := VBoxContainer.new()
-	app_box.add_theme_constant_override("separation", 12)
-	var theme_hdr := Label.new()
-	theme_hdr.text = "APP THEME"
-	theme_hdr.add_theme_font_size_override("font_size", 11)
-	theme_hdr.name = "ThemeHeaderLabel"
-	app_box.add_child(theme_hdr)
+	# Build 4 clean tab page containers using real InsetCard theme variation
+	for tab_def in SETTINGS_TABS:
+		var tid: String = str(tab_def["id"])
+		var page := VBoxContainer.new()
+		page.name = "TabPage_%s" % tid
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_theme_constant_override("separation", 14)
+		_tab_pages[tid] = page
 
+	# --- 1. APPEARANCE TAB ---
+	var app_page: VBoxContainer = _tab_pages["appearance"]
+	app_page.add_child(_make_section_header("App Theme"))
 	var grid := GridContainer.new()
 	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	app_box.add_child(grid)
-
+	app_page.add_child(grid)
 	for tid in THEME_ORDER:
 		var pal: Dictionary = AppTheme.THEMES[tid]
 		var card := Button.new()
@@ -140,6 +175,31 @@ func _setup_tabbed_settings_ui() -> void:
 		grid.add_child(card)
 		_theme_cards[tid] = card
 
+	app_page.add_child(_make_section_header("Display & Library"))
+	var disp_card := _make_inset_card()
+	app_page.add_child(disp_card["card"])
+	var disp_box: VBoxContainer = disp_card["box"]
+
+	# Library Layout row
+	var lay_row := HBoxContainer.new()
+	var lay_lbl := Label.new()
+	lay_lbl.text = "Library Layout"
+	lay_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lay_row.add_child(lay_lbl)
+	_library_layout_option = OptionButton.new()
+	_library_layout_option.custom_minimum_size = Vector2(124, 38)
+	for lbl_txt in LAYOUT_LABELS:
+		_library_layout_option.add_item(lbl_txt)
+	_library_layout_option.select(max(0, LAYOUT_KEYS.find(Globals.get_library_layout_mode())))
+	_library_layout_option.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < LAYOUT_KEYS.size():
+			Globals.set_library_layout_mode(LAYOUT_KEYS[idx])
+	)
+	lay_row.add_child(_library_layout_option)
+	disp_box.add_child(lay_row)
+	disp_box.add_child(HSeparator.new())
+
+	# Show % on Covers row
 	var pct_row := HBoxContainer.new()
 	var pct_lbl := Label.new()
 	pct_lbl.text = "Show % on Covers"
@@ -149,13 +209,24 @@ func _setup_tabbed_settings_ui() -> void:
 	_cover_pct_toggle.set_pressed_no_signal(Globals.get_show_cover_percentage())
 	_cover_pct_toggle.toggled.connect(func(on: bool): Globals.set_show_cover_percentage(on))
 	pct_row.add_child(_cover_pct_toggle)
-	app_box.add_child(pct_row)
+	disp_box.add_child(pct_row)
+	disp_box.add_child(HSeparator.new())
 
-	_appearance_extras = app_box
-	list_vbox.add_child(app_box)
-	list_vbox.move_child(app_box, 0)
+	var we_node := _move_existing(list_vbox, "WindowExpand", disp_box)
+	if we_node:
+		var we_lbl := we_node.get_node_or_null("Label") as Label
+		if we_lbl:
+			we_lbl.text = "UI Scale"
+	disp_box.add_child(HSeparator.new())
+	_move_existing(list_vbox, "ImmersiveModeRow", disp_box)
 
-	# Reader extra: Read-Aloud (TTS) Mode toggle + Default Story Font row
+	# --- 2. READER TAB ---
+	var rdr_page: VBoxContainer = _tab_pages["reader"]
+	rdr_page.add_child(_make_section_header("Reading Experience"))
+	var r_exp := _make_inset_card()
+	rdr_page.add_child(r_exp["card"])
+	var r_exp_box: VBoxContainer = r_exp["box"]
+
 	var ra_row := HBoxContainer.new()
 	var ra_lbl := Label.new()
 	ra_lbl.text = "Read-Aloud (TTS) Mode"
@@ -165,8 +236,8 @@ func _setup_tabbed_settings_ui() -> void:
 	_read_aloud_toggle.set_pressed_no_signal(Globals.is_read_aloud_enabled())
 	_read_aloud_toggle.toggled.connect(func(on: bool): Globals.set_read_aloud_enabled(on))
 	ra_row.add_child(_read_aloud_toggle)
-	_read_aloud_row = ra_row
-	list_vbox.add_child(ra_row)
+	r_exp_box.add_child(ra_row)
+	r_exp_box.add_child(HSeparator.new())
 
 	var font_row := HBoxContainer.new()
 	var font_lbl := Label.new()
@@ -183,65 +254,102 @@ func _setup_tabbed_settings_ui() -> void:
 			Globals.set_story_font_id(FONT_ORDER[idx])
 	)
 	font_row.add_child(_story_font_option)
-	_story_font_row = font_row
-	list_vbox.add_child(font_row)
-	var r_hdr := list_vbox.get_node_or_null("ReadingDefaultsHeader")
-	if r_hdr:
-		list_vbox.move_child(ra_row, r_hdr.get_index() + 1)
-		list_vbox.move_child(font_row, r_hdr.get_index() + 2)
+	r_exp_box.add_child(font_row)
+	r_exp_box.add_child(HSeparator.new())
+	_move_existing(list_vbox, "DefaultAlignRow", r_exp_box)
+	r_exp_box.add_child(HSeparator.new())
+	_move_existing(list_vbox, "DefaultSkipRow", r_exp_box)
+
+	rdr_page.add_child(_make_section_header("Voice & Audio"))
+	var r_voice := _make_inset_card()
+	rdr_page.add_child(r_voice["card"])
+	var r_voice_box: VBoxContainer = r_voice["box"]
+	_move_existing(list_vbox, "DefaultVoiceRow", r_voice_box)
+	_move_existing(list_vbox, "DefaultSpeedRow", r_voice_box)
+	_move_existing(list_vbox, "DefaultPitchRow", r_voice_box)
+	_move_existing(list_vbox, "DefaultTtsVolRow", r_voice_box)
+	_move_existing(list_vbox, "DefaultSampleButton", r_voice_box)
+
+	rdr_page.add_child(_make_section_header("Interruptions"))
+	var r_int := _make_inset_card()
+	rdr_page.add_child(r_int["card"])
+	var r_int_box: VBoxContainer = r_int["box"]
+	_move_existing(list_vbox, "DefaultCallRow", r_int_box)
+	r_int_box.add_child(HSeparator.new())
+	_move_existing(list_vbox, "DefaultAudioRow", r_int_box)
+
+	# --- 3. DOWNLOADS TAB ---
+	var dl_page: VBoxContainer = _tab_pages["downloads"]
+	dl_page.add_child(_make_section_header("Smart Downloads"))
+	var dl_c1 := _make_inset_card()
+	dl_page.add_child(dl_c1["card"])
+	var dl_b1: VBoxContainer = dl_c1["box"]
+	_move_existing(list_vbox, "SmartDownloadPermRow", dl_b1)
+	dl_b1.add_child(HSeparator.new())
+	_move_existing(list_vbox, "TempPoolSizeRow", dl_b1)
+
+	dl_page.add_child(_make_section_header("Queue & Temp Cache"))
+	var dl_c2 := _make_inset_card()
+	dl_page.add_child(dl_c2["card"])
+	var dl_b2: VBoxContainer = dl_c2["box"]
+	_move_existing(list_vbox, "DownloadQueueLabel", dl_b2)
+	_move_existing(list_vbox, "DownloadQueueButtons", dl_b2)
+	_move_existing(list_vbox, "ClearTempCacheButton", dl_b2)
+
+	# --- 4. DATA TAB ---
+	var dt_page: VBoxContainer = _tab_pages["data"]
+	dt_page.add_child(_make_section_header("Library Export & Import"))
+	var dt_c1 := _make_inset_card()
+	dt_page.add_child(dt_c1["card"])
+	var dt_b1: VBoxContainer = dt_c1["box"]
+	_move_existing(list_vbox, "ExportButtons", dt_b1)
+	_move_existing(list_vbox, "ImportButtons", dt_b1)
+
+	dt_page.add_child(_make_section_header("Backup & Restore"))
+	var dt_c2 := _make_inset_card()
+	dt_page.add_child(dt_c2["card"])
+	var dt_b2: VBoxContainer = dt_c2["box"]
+	_move_existing(list_vbox, "AutoBackupRow", dt_b2)
+	dt_b2.add_child(HSeparator.new())
+	_move_existing(list_vbox, "IncludeChaptersRow", dt_b2)
+	_move_existing(list_vbox, "CreateBackupButton", dt_b2)
+	_move_existing(list_vbox, "BackupsTitle", dt_b2)
+	_move_existing(list_vbox, "BackupsList", dt_b2)
+
+	dt_page.add_child(_make_section_header("Storage"))
+	var dt_c3 := _make_inset_card()
+	dt_page.add_child(dt_c3["card"])
+	var dt_b3: VBoxContainer = dt_c3["box"]
+	_move_existing(list_vbox, "StorageSummaryLabel", dt_b3)
+	_move_existing(list_vbox, "ClearAllDownloadsButton", dt_b3)
+	_move_existing(list_vbox, "StorageList", dt_b3)
+
+	dt_page.add_child(_make_section_header("Cloud Sync"))
+	var dt_c4 := _make_inset_card()
+	dt_page.add_child(dt_c4["card"])
+	var dt_b4: VBoxContainer = dt_c4["box"]
+	_move_existing(list_vbox, "CloudSaveDesc", dt_b4)
+	_move_existing(list_vbox, "CloudSaveButton", dt_b4)
+
+	# Hide leftover ungrouped legacy headers/separators and mount the 4 clean pages
+	for leftover in list_vbox.get_children():
+		leftover.visible = false
+	for tab_def in SETTINGS_TABS:
+		var tid: String = str(tab_def["id"])
+		list_vbox.add_child(_tab_pages[tid])
 
 func _select_settings_tab(tab_id: String) -> void:
 	_active_tab = tab_id
-	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
-	if list_vbox == null:
-		return
-
-	var tab_groups := {
-		"appearance": ["DisplayHeader", "WindowExpand", "ImmersiveModeRow"],
-		"reader": [
-			"ReadingDefaultsHeader", "DefaultVoiceRow", "DefaultSpeedRow", "DefaultPitchRow",
-			"DefaultTtsVolRow", "DefaultSampleButton", "DefaultCallRow", "DefaultAudioRow",
-			"DefaultAlignRow", "DefaultSkipRow"
-		],
-		"downloads": [
-			"SmartDownloadPermRow", "TempPoolSizeRow", "DownloadQueueLabel",
-			"DownloadQueueButtons", "ClearTempCacheButton"
-		],
-		"data": [
-			"ExportImportHeader", "ExportButtons", "ImportButtons",
-			"BackupHeader", "AutoBackupRow", "IncludeChaptersRow", "CreateBackupButton",
-			"BackupsTitle", "BackupsList", "StorageHeader", "StorageSummaryLabel",
-			"ClearAllDownloadsButton", "StorageList", "CloudSaveHeader", "CloudSaveDesc", "CloudSaveButton"
-		],
-	}
-
-	var allowed: Array = tab_groups.get(tab_id, [])
-	for child in list_vbox.get_children():
-		if child == _appearance_extras:
-			child.visible = (tab_id == "appearance")
-		elif child == _story_font_row or child == _read_aloud_row:
-			child.visible = (tab_id == "reader")
-		elif child is HSeparator:
-			child.visible = false
-		else:
-			child.visible = (child.name in allowed)
+	for tid in _tab_pages.keys():
+		(_tab_pages[tid] as Control).visible = (tid == tab_id)
 	_style_tab_buttons()
 
 func _style_tab_buttons() -> void:
-	var p := AppTheme.get_palette()
 	for tid in _tab_buttons.keys():
 		var btn := _tab_buttons[tid] as Button
 		if btn == null:
 			continue
-		if tid == _active_tab:
-			AppTheme.style_primary_button(btn, 18)
-		else:
-			btn.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 18, 12.0, 6.0))
-			btn.add_theme_stylebox_override("hover", AppTheme.make_flat(p["surface2"], 18, 12.0, 6.0))
-			btn.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent_soft"], 18, 12.0, 6.0))
-			btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-			btn.add_theme_color_override("font_color", p["muted"])
-			btn.add_theme_color_override("font_hover_color", p["fg"])
+		btn.theme_type_variation = &"TabPillActive" if tid == _active_tab else &"TabPill"
 
 func _apply_theme() -> void:
 	var p := AppTheme.get_palette()
@@ -250,31 +358,32 @@ func _apply_theme() -> void:
 		outer.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 16.0, 12.0))
 	var inner := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer") as PanelContainer
 	if inner:
-		inner.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 2.0, 6.0))
+		inner.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 0.0, 4.0))
+	if _segmented_wrap:
+		_segmented_wrap.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 22, 4.0, 4.0))
 	var title_lbl := get_node_or_null("MarginContainer/Main/title/Label") as Label
 	if title_lbl:
 		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		AppTheme.style_editorial_header(title_lbl, 25)
-	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
-	if list_vbox:
-		for child in list_vbox.get_children():
-			if child is Label and child.label_settings != null:
-				child.label_settings = null
-				child.add_theme_font_override("font", AppTheme.get_editorial_font())
-				child.add_theme_font_size_override("font_size", 16)
-				child.add_theme_color_override("font_color", p["fg"])
+		title_lbl.theme_type_variation = &"EditorialHeader"
 	if clear_temp_cache_btn:
-		AppTheme.style_danger_button(clear_temp_cache_btn, 12)
+		clear_temp_cache_btn.theme_type_variation = &"DangerButton"
 	if clear_all_downloads_btn:
-		AppTheme.style_danger_button(clear_all_downloads_btn, 12)
-	var save_btn := get_node_or_null("MarginContainer/Main/footer/Button") as Button
-	if save_btn:
-		save_btn.custom_minimum_size = Vector2(120, 40)
-		AppTheme.style_primary_button(save_btn, 18)
+		clear_all_downloads_btn.theme_type_variation = &"DangerButton"
+	var create_bkp := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer/TabPage_data")
+	if create_bkp:
+		var bkp_btn := create_bkp.find_child("CreateBackupButton", true, false) as Button
+		if bkp_btn:
+			bkp_btn.theme_type_variation = &"PrimaryButton"
+		var exp_zip := create_bkp.find_child("ExportZipButton", true, false) as Button
+		if exp_zip:
+			exp_zip.theme_type_variation = &"PrimaryButton"
+		var imp_rep := create_bkp.find_child("ImportReplaceButton", true, false) as Button
+		if imp_rep:
+			imp_rep.theme_type_variation = &"DangerButton"
 	if window_expand:
 		var opt := window_expand.get_node_or_null("OptionButton") as OptionButton
 		if opt:
-			opt.custom_minimum_size = Vector2(92, 38)
+			opt.custom_minimum_size = Vector2(116, 38)
 	var cur_tid: String = Globals.get_app_theme_id()
 	for tid in _theme_cards.keys():
 		var card := _theme_cards[tid] as Button
@@ -282,10 +391,9 @@ func _apply_theme() -> void:
 			continue
 		var tpal: Dictionary = AppTheme.THEMES[tid]
 		var is_cur: bool = (tid == cur_tid)
-		# Borderless tonal surface on inactive cards; clean 2px accent ring only on active card
-		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["surface"], 12, 12.0, 8.0, tpal["accent"], 2 if is_cur else 0))
-		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["surface2"], 12, 12.0, 8.0, tpal["accent"], 2))
-		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["surface2"], 12, 12.0, 8.0, tpal["accent"], 2))
+		card.add_theme_stylebox_override("normal", AppTheme.make_flat(tpal["surface"], 14, 12.0, 8.0, tpal["accent"], 2 if is_cur else 0))
+		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["surface2"], 14, 12.0, 8.0, tpal["accent"], 2))
+		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["surface2"], 14, 12.0, 8.0, tpal["accent"], 2))
 		card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		card.add_theme_color_override("font_color", tpal["fg"])
 		card.add_theme_color_override("font_hover_color", tpal["fg"])
