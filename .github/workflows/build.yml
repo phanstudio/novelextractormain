@@ -64,6 +64,10 @@ jobs:
           if [ -d /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ]; then
             mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           fi
+      - name: Install Android SDK Packages (Godot 4.8)
+        run: |
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "build-tools;36.1.0" "platforms;android-36"
       - name: Extract Android Gradle Build Template
         run: |
           TEMPLATE_ZIP="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"

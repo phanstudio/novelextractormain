@@ -31,6 +31,8 @@ import-assets:
 android_debug:
   stage: export
   script:
+    - (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+    - sdkmanager "build-tools;36.1.0" "platforms;android-36"
     - TEMPLATE_ZIP="/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"
     - |
       if [ -f "$TEMPLATE_ZIP" ]; then
