@@ -41,7 +41,7 @@ enabled=PackedStringArray("res://addons/GodotAndroidPluginTemplate/plugin.cfg")
 
 [gui]
 
-theme/custom="res://assets/themes/maintheme.tres"
+theme/custom="res://assets/themes/theme_dusk.tres"
 
 [input_devices]
 
