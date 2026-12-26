@@ -17,43 +17,54 @@ extends Page
 @onready var novel_author: Label = %NovelAuthor
 @onready var novel_status: Label = %NovelStatus
 @onready var save_button: Button = %saveButton
-@onready var novel_data: NovelData= NovelData.new()
+@onready var novel_data: NovelData = NovelData.new()
 @onready var downloadbutton: MenuButton = %downloadbutton
 @onready var customdownloadpopuup: PopupPanel = %customdownloadpopuup
 @onready var update_request: HTTPRequest = %updateRequest
 
-@export var not_main:bool = false
+@export var not_main: bool = false
 
 var download_queue: Array[int] = []
 var download_list: Array = []
 var current_novel: String
 var request_handeled: bool = false
 
-const close: Texture = preload("res://assets/svg/x.svg")
-const CIRCLE_ELLIPSIS = preload("res://assets/svg/circle-ellipsis.svg")
-const ARROW_DOWN_TO_LINE = preload("res://assets/svg/arrow-down-to-line.svg")
-# Downloads
-const DOWNLOAD = preload("res://assets/svg/download.svg")
-const CHECK_LINE = preload("res://assets/svg/check-line.svg")
-const CHECK = preload("res://assets/svg/check.svg")
-const CHECK_CHECK = preload("res://assets/svg/check-check.svg")
+# Tachiyomi Multi-Select state
+var _select_mode: bool = false
+var _selected_chapters: Dictionary = {} # int -> true
+var _select_toggle_btn: Button = null
+var _select_bar: PanelContainer = null
+var _select_count_label: Label = null
+
+const ICON_DOWNLOAD = preload("res://assets/svg/luxury/download_thin.svg")
+const ICON_CHECK_SINGLE = preload("res://assets/svg/luxury/check_single.svg")
+const ICON_CHECK_DOUBLE = preload("res://assets/svg/luxury/check_double.svg")
+const ICON_BOOKMARK_ON = preload("res://assets/svg/luxury/bookmark_filled.svg")
+const ICON_BOOKMARK_OFF = preload("res://assets/svg/luxury/bookmark_outline.svg")
+const ICON_REFRESH = preload("res://assets/svg/luxury/refresh_thin.svg")
+const ICON_SEARCH = preload("res://assets/svg/luxury/search_thin.svg")
+const ICON_FILTER = preload("res://assets/svg/luxury/filter_thin.svg")
+const ICON_BACK = preload("res://assets/svg/luxury/back_chevron.svg")
 const CHEVRON_UP = preload("res://assets/svg/chevron-up.svg")
 const CHEVRON_DOWN = preload("res://assets/svg/chevron-down.svg")
-const CIRCLE_CHECK_BIG = preload("res://assets/svg/circle-check-big.svg")
-const BOOK_OPEN = preload("res://assets/svg/book-open.svg")
-const REFRESH_CW = preload("res://assets/svg/refresh-cw.svg")
-const SEARCH = preload("res://assets/svg/search.svg")
 
-func _ready():
+func _ready() -> void:
 	super._ready()
 	http_request.request_completed.connect(_on_HTTPRequest_request_completed)
 	update_request.request_completed.connect(process_update_request)
+	_setup_select_ui()
+	_apply_theme()
+	if Globals and Globals.has_signal("theme_changed"):
+		Globals.theme_changed.connect(_on_theme_changed)
+
 	current_novel = Globals.selected_novel
 	if Globals.novel_data.novels.has(current_novel):
 		genrate_from_novel_url(current_novel)
-		save_button.icon = CIRCLE_CHECK_BIG
 		novel_data = Globals.novel_data.novels[current_novel]
-	if !not_main:
+		_update_save_button_visual(true)
+	else:
+		_update_save_button_visual(false)
+	if not not_main:
 		save_button.pressed.connect(interact_with_lib)
 	filterbutton.get_popup().index_pressed.connect(_update_filter)
 	downloadbutton.get_popup().index_pressed.connect(_download_chapters)
@@ -66,6 +77,214 @@ func _exit_tree() -> void:
 		if Globals.download_manager.chapter_downloaded.is_connected(_on_manager_chapter_downloaded):
 			Globals.download_manager.chapter_downloaded.disconnect(_on_manager_chapter_downloaded)
 
+func _on_theme_changed() -> void:
+	_apply_theme()
+	_refresh_all_chapter_buttons()
+
+func _apply_theme() -> void:
+	var p := AppTheme.get_palette()
+	# Canvas background (strip old hardcoded dark-blue panel styles)
+	var bg_rect := get_node_or_null("ColorRect") as ColorRect
+	if bg_rect:
+		bg_rect.color = p["bg"]
+	for child in get_children():
+		if child is PanelContainer and child != _select_bar:
+			child.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 0.0, 0.0))
+
+	if novel_name:
+		AppTheme.style_editorial_header(novel_name, 20)
+		novel_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		novel_name.max_lines_visible = 3
+		novel_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if novel_author:
+		novel_author.add_theme_color_override("font_color", p["muted"])
+		novel_author.add_theme_font_size_override("font_size", 13)
+	if novel_status:
+		novel_status.add_theme_color_override("font_color", p["faint"])
+		novel_status.add_theme_font_size_override("font_size", 12)
+	if novel_desc:
+		novel_desc.add_theme_color_override("font_color", p["muted"])
+		novel_desc.add_theme_font_size_override("font_size", 13)
+	if chapters:
+		chapters.add_theme_color_override("font_color", p["fg"])
+		chapters.add_theme_font_size_override("font_size", 14)
+
+	if prev_button:
+		prev_button.icon = ICON_BACK
+		AppTheme.style_ghost_icon_button(prev_button, false)
+	if updatetoggle:
+		updatetoggle.icon = ICON_REFRESH
+		AppTheme.style_ghost_icon_button(updatetoggle, false)
+	if downloadbutton:
+		downloadbutton.icon = ICON_DOWNLOAD
+		AppTheme.style_ghost_icon_button(downloadbutton, false)
+	if filterbutton:
+		filterbutton.icon = ICON_FILTER
+		AppTheme.style_ghost_icon_button(filterbutton, false)
+	if expand_button:
+		AppTheme.style_ghost_icon_button(expand_button, false)
+	if currently_reading:
+		currently_reading.custom_minimum_size = Vector2(0, 44)
+		AppTheme.style_primary_button(currently_reading, 18)
+	if _select_toggle_btn:
+		AppTheme.style_ghost_icon_button(_select_toggle_btn, _select_mode)
+	if _select_bar:
+		_select_bar.add_theme_stylebox_override("panel", AppTheme.make_glass(24, 12.0, 8.0))
+	if body:
+		body.add_theme_constant_override("separation", 2)
+	_update_save_button_visual(Globals.novel_data.novels.has(current_novel))
+
+func _update_save_button_visual(in_lib: bool) -> void:
+	if save_button == null:
+		return
+	save_button.icon = ICON_BOOKMARK_ON if in_lib else ICON_BOOKMARK_OFF
+	save_button.text = "In library" if in_lib else "Add"
+	save_button.custom_minimum_size = Vector2(0, 36)
+	save_button.add_theme_font_size_override("font_size", 12)
+	AppTheme.style_ghost_icon_button(save_button, in_lib)
+
+func _setup_select_ui() -> void:
+	# Add compact "Select" button beside the filter button in the Chapters header row
+	if filterbutton and filterbutton.get_parent() and _select_toggle_btn == null:
+		_select_toggle_btn = Button.new()
+		_select_toggle_btn.text = "Select"
+		_select_toggle_btn.focus_mode = Control.FOCUS_NONE
+		_select_toggle_btn.custom_minimum_size = Vector2(56, 36)
+		_select_toggle_btn.add_theme_font_size_override("font_size", 12)
+		_select_toggle_btn.pressed.connect(_toggle_select_mode)
+		filterbutton.get_parent().add_child(_select_toggle_btn)
+		filterbutton.get_parent().move_child(_select_toggle_btn, filterbutton.get_index())
+
+	# Floating Tachiyomi Multi-Select Action Bar at bottom
+	if _select_bar == null:
+		_select_bar = PanelContainer.new()
+		_select_bar.visible = false
+		_select_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		_select_bar.offset_left = 14.0
+		_select_bar.offset_right = -14.0
+		_select_bar.offset_top = -74.0
+		_select_bar.offset_bottom = -14.0
+		_select_bar.z_index = 20
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_select_bar.add_child(row)
+
+		_select_count_label = Label.new()
+		_select_count_label.text = "0"
+		_select_count_label.add_theme_font_size_override("font_size", 12)
+		row.add_child(_select_count_label)
+
+		var all_btn := Button.new()
+		all_btn.text = "All"
+		all_btn.focus_mode = Control.FOCUS_NONE
+		all_btn.custom_minimum_size = Vector2(44, 38)
+		all_btn.add_theme_font_size_override("font_size", 12)
+		all_btn.pressed.connect(_on_select_all_pressed)
+		row.add_child(all_btn)
+
+		var read_btn := Button.new()
+		read_btn.text = "Read"
+		read_btn.focus_mode = Control.FOCUS_NONE
+		read_btn.custom_minimum_size = Vector2(54, 38)
+		read_btn.add_theme_font_size_override("font_size", 12)
+		read_btn.pressed.connect(_on_bulk_mark_read.bind(true))
+		row.add_child(read_btn)
+
+		var unread_btn := Button.new()
+		unread_btn.text = "Unread"
+		unread_btn.focus_mode = Control.FOCUS_NONE
+		unread_btn.custom_minimum_size = Vector2(60, 38)
+		unread_btn.add_theme_font_size_override("font_size", 12)
+		unread_btn.pressed.connect(_on_bulk_mark_read.bind(false))
+		row.add_child(unread_btn)
+
+		var dl_btn := Button.new()
+		dl_btn.text = "DL"
+		dl_btn.focus_mode = Control.FOCUS_NONE
+		dl_btn.custom_minimum_size = Vector2(44, 38)
+		dl_btn.add_theme_font_size_override("font_size", 12)
+		dl_btn.pressed.connect(_on_bulk_download_pressed)
+		row.add_child(dl_btn)
+
+		var done_btn := Button.new()
+		done_btn.text = "Done"
+		done_btn.focus_mode = Control.FOCUS_NONE
+		done_btn.custom_minimum_size = Vector2(52, 38)
+		done_btn.add_theme_font_size_override("font_size", 12)
+		done_btn.pressed.connect(_exit_select_mode)
+		row.add_child(done_btn)
+
+		add_child(_select_bar)
+
+func _toggle_select_mode() -> void:
+	if _select_mode:
+		_exit_select_mode()
+	else:
+		_select_mode = true
+		_selected_chapters.clear()
+		if _select_bar:
+			_select_bar.visible = true
+		if _select_toggle_btn:
+			_select_toggle_btn.text = "Cancel"
+			AppTheme.style_ghost_icon_button(_select_toggle_btn, true)
+		_update_select_count()
+		_refresh_all_chapter_buttons()
+
+func _exit_select_mode() -> void:
+	_select_mode = false
+	_selected_chapters.clear()
+	if _select_bar:
+		_select_bar.visible = false
+	if _select_toggle_btn:
+		_select_toggle_btn.text = "Select"
+		AppTheme.style_ghost_icon_button(_select_toggle_btn, false)
+	_refresh_all_chapter_buttons()
+
+func _update_select_count() -> void:
+	if _select_count_label:
+		_select_count_label.text = "%d" % _selected_chapters.size()
+
+func _on_select_all_pressed() -> void:
+	var total: int = body.get_child_count()
+	if _selected_chapters.size() >= total:
+		_selected_chapters.clear()
+	else:
+		for i in range(total):
+			var btn := body.get_child(i) as Button
+			if btn and btn.visible:
+				_selected_chapters[i + 1] = true
+	_update_select_count()
+	_refresh_all_chapter_buttons()
+
+func _on_bulk_mark_read(mark_read: bool) -> void:
+	if _selected_chapters.is_empty() or novel_data == null:
+		return
+	for ch in _selected_chapters.keys():
+		var chap_num: int = int(ch)
+		if mark_read:
+			novel_data.mark_chapter_read(chap_num)
+		else:
+			novel_data.mark_chapter_unread(chap_num)
+	if Globals.novel_data.novels.has(current_novel):
+		Globals.save_info()
+	_update_chapters_header(body.get_child_count())
+	_update_next_chapter_cta()
+	_exit_select_mode()
+
+func _on_bulk_download_pressed() -> void:
+	if _selected_chapters.is_empty():
+		return
+	_ensure_saved_for_permanent_download()
+	var chaps: Array[int] = []
+	for ch in _selected_chapters.keys():
+		chaps.append(int(ch))
+	chaps.sort()
+	if Globals and Globals.download_manager and not chaps.is_empty():
+		Globals.download_manager.enqueue_range(current_novel, chaps, false, 0)
+	_exit_select_mode()
+
 func _on_manager_chapter_downloaded(novel_key: String, chapter: int, is_temp: bool) -> void:
 	if novel_key != current_novel:
 		return
@@ -77,12 +296,11 @@ func _on_manager_chapter_downloaded(novel_key: String, chapter: int, is_temp: bo
 		if btn:
 			_apply_chapter_button_style(btn, chapter, chapter in download_list)
 
-## put things like name, url, cover and so on
-func _set_novel_properties(propeties:Dictionary):
+func _set_novel_properties(propeties: Dictionary) -> void:
 	for i in propeties.keys():
 		novel_data.set(i, propeties[i])
 
-func generate_content(nov_path:String, nov_name:String, chap_num:int, nov_desc:String =""):
+func generate_content(nov_path: String, nov_name: String, chap_num: int, nov_desc: String = "") -> void:
 	for i in body.get_children():
 		body.remove_child(i)
 		i.queue_free()
@@ -97,24 +315,32 @@ func generate_content(nov_path:String, nov_name:String, chap_num:int, nov_desc:S
 		download_list = []
 	for i in chap_num:
 		create_chapters(i)
-	if Globals.novel_data.novels.has(nov_path):
-		var nd: NovelData = Globals.novel_data.novels[nov_path]
-		if nd.current_chapter != 0:
-			currently_reading.text = "Currently reading Chapter %s  (%s)" % [
-				nd.current_chapter,
-				nd.get_progress_text()
-			]
+	_update_next_chapter_cta()
+
+func _update_next_chapter_cta() -> void:
+	if currently_reading == null:
+		return
+	var next_ch: int = 1
+	if Globals.novel_data.novels.has(current_novel):
+		next_ch = Globals.novel_data.novels[current_novel].get_next_chapter_num()
+	elif novel_data:
+		next_ch = novel_data.get_next_chapter_num()
+	currently_reading.text = "Ch. %d" % next_ch
 
 func _update_chapters_header(chap_num: int) -> void:
 	if not chapters:
 		return
 	if Globals.novel_data.novels.has(current_novel):
 		var nd: NovelData = Globals.novel_data.novels[current_novel]
-		chapters.text = "Chapters (%d)  •  %s" % [chap_num, nd.get_progress_text()]
+		var unread: int = nd.get_unread_count()
+		if unread > 0:
+			chapters.text = "%d chapters · %d unread" % [chap_num, unread]
+		else:
+			chapters.text = "%d chapters" % chap_num
 	else:
-		chapters.text = "Chapters (%d)" % chap_num
+		chapters.text = "%d chapters" % chap_num
 
-func set_cover(img:Texture):
+func set_cover(img: Texture) -> void:
 	novel_cover.texture = img
 	if cover_full_image:
 		cover_full_image.texture = img
@@ -134,19 +360,19 @@ func _on_cover_full_view_close_pressed() -> void:
 	if cover_full_view:
 		cover_full_view.hide()
 
-func set_author_and_status(author:String="", status:String = ""): # the other one
+func set_author_and_status(author: String = "", status: String = "") -> void:
 	if author:
 		novel_author.text = author
 	if status:
 		novel_status.text = status
 
-func genrate_from_novel_url(novel_url):
+func genrate_from_novel_url(novel_url) -> void:
 	novel_data = Globals.novel_data.novels[novel_url]
 	generate_content(novel_url, novel_data.name, novel_data.max_chapter_num, novel_data.desc)
 	set_cover(Globals.novel_data.load_image(novel_data))
 	set_author_and_status(novel_data.author, novel_data.status)
 
-func _update_filter(id:int):
+func _update_filter(id: int) -> void:
 	var filters = filterbutton.get_popup().get_item_text(id)
 	for i in range(body.get_child_count()):
 		var btn := body.get_child(i) as Button
@@ -163,31 +389,77 @@ func _update_filter(id:int):
 			"Unread":
 				btn.visible = not is_read
 
+func _refresh_all_chapter_buttons() -> void:
+	if body == null:
+		return
+	for i in range(body.get_child_count()):
+		var btn := body.get_child(i) as Button
+		if btn:
+			var ch: int = i + 1
+			_apply_chapter_button_style(btn, ch, ch in download_list)
+
 func _apply_chapter_button_style(button: Button, chap_num: int, is_downloaded: bool) -> void:
+	var p := AppTheme.get_palette()
 	var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
-	button.text = "Chapter %d  •  Read" % chap_num if is_read else "Chapter %d" % chap_num
-	if is_read and is_downloaded:
-		button.icon = CHECK_CHECK
+	var is_selected: bool = _select_mode and _selected_chapters.has(chap_num)
+
+	button.text = "Chapter %d" % chap_num
+	button.add_theme_font_size_override("font_size", 14)
+
+	# Icons: double check = read, single check = downloaded, download arrow = not downloaded
+	if is_read:
+		button.icon = ICON_CHECK_DOUBLE
 	elif is_downloaded:
-		button.icon = CHECK_LINE
-	elif is_read:
-		button.icon = CHECK
+		button.icon = ICON_CHECK_SINGLE
 	else:
-		button.icon = DOWNLOAD
-	button.modulate = Color(0.62, 0.66, 0.76, 1.0) if is_read else Color(1.0, 1.0, 1.0, 1.0)
-	# All chapters remain clickable for Smart Downloading on demand.
+		button.icon = ICON_DOWNLOAD
+
+	# Clean flat row with NO dividing lines
+	var row_normal: StyleBox = AppTheme.make_flat(p["accent_soft"], 10, 12.0, 10.0) if is_selected else AppTheme.make_flat(Color(0, 0, 0, 0), 10, 12.0, 10.0)
+	var row_hover := AppTheme.make_flat(p["surface"], 10, 12.0, 10.0)
+	var row_pressed := AppTheme.make_flat(p["accent_soft"], 10, 12.0, 10.0)
+	button.add_theme_stylebox_override("normal", row_normal)
+	button.add_theme_stylebox_override("hover", row_hover)
+	button.add_theme_stylebox_override("pressed", row_pressed)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+	var text_col: Color = p["faint"] if is_read else p["fg"]
+	var icon_col: Color = p["faint"] if is_read else (p["accent"] if is_downloaded else p["muted"])
+	button.add_theme_color_override("font_color", text_col)
+	button.add_theme_color_override("font_hover_color", p["fg"])
+	button.add_theme_color_override("font_pressed_color", p["accent"])
+	button.add_theme_color_override("icon_normal_color", icon_col)
+	button.add_theme_color_override("icon_hover_color", p["fg"])
+	button.add_theme_color_override("icon_pressed_color", p["accent"])
+	button.modulate = Color.WHITE
 	button.disabled = false
 
-func create_chapters(key):
+func create_chapters(key) -> void:
 	var chap_num: int = key + 1
-	var button = PassthroughButton.new()
-	button.custom_minimum_size.y = 40
+	var button := PassthroughButton.new()
+	button.custom_minimum_size.y = 46
+	button.focus_mode = Control.FOCUS_NONE
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.pressed.connect(func(): _open_chapter(chap_num))
+	button.pressed.connect(func(): _on_chapter_clicked(chap_num))
 	_apply_chapter_button_style(button, chap_num, chap_num in download_list)
 	body.add_child(button)
+
+func _on_chapter_clicked(chap_num: int) -> void:
+	if _select_mode:
+		if _selected_chapters.has(chap_num):
+			_selected_chapters.erase(chap_num)
+		else:
+			_selected_chapters[chap_num] = true
+		_update_select_count()
+		var idx: int = chap_num - 1
+		if idx >= 0 and idx < body.get_child_count():
+			var btn := body.get_child(idx) as Button
+			if btn:
+				_apply_chapter_button_style(btn, chap_num, chap_num in download_list)
+		return
+	_open_chapter(chap_num)
 
 func _open_chapter(chap_num: int) -> void:
 	if current_novel.is_empty():
@@ -210,10 +482,10 @@ func _ensure_saved_for_permanent_download() -> void:
 			if img:
 				Globals.novel_data.save_image(novel_data, img, current_novel)
 		Globals.novel_data.novels[current_novel] = novel_data
-		save_button.icon = CIRCLE_CHECK_BIG
+		_update_save_button_visual(true)
 		Globals.save_info()
 
-func update_chapters(index, disabled:bool = true):
+func update_chapters(index, disabled: bool = true) -> void:
 	var chap_num: int = index + 1
 	if not disabled and chap_num not in download_list:
 		download_list.append(chap_num)
@@ -222,72 +494,49 @@ func update_chapters(index, disabled:bool = true):
 		_apply_chapter_button_style(button, chap_num, not disabled)
 		Globals.save_info()
 
-func update_max(new_max: int):
-	var count:int = 0
-	var old_max:int = body.get_child_count()
+func update_max(new_max: int) -> void:
+	var count: int = 0
+	var old_max: int = body.get_child_count()
 	if old_max > new_max:
 		for i in body.get_children():
 			if count >= new_max:
 				body.remove_child(i)
 			count += 1
-	elif old_max == new_max: return
+	elif old_max == new_max:
+		return
 	else:
 		for i in range(old_max, new_max):
 			create_chapters(i)
-	chapters.text = "Chapters(%s)"% new_max
+	_update_chapters_header(new_max)
 
-func send_post_request(novel:String, num:int):
+func send_post_request(novel: String, num: int) -> void:
 	request_handeled = true
 	var url = "https://novelextractor.vercel.app/extract_text"
-	#prints(novel, num)
-	var json_data = {
-		"novel": novel,
-		"num": str(num)
-	}
-
+	var json_data = {"novel": novel, "num": str(num)}
 	var headers = ["Content-Type: application/json"]
-	var jsonbody = JSON.stringify(json_data)
-	var err = http_request.request(
-		url,
-		headers,
-		HTTPClient.METHOD_POST,
-		jsonbody
-	)
+	var err = http_request.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify(json_data))
 	if err != OK:
 		push_error("HTTP request failed to start: %s" % err)
 
-func send_update_request(novel:String):
+func send_update_request(novel: String) -> void:
 	request_handeled = true
 	var url = "https://novelextractor.vercel.app/update"
-	var json_data = {
-		"path": novel,
-	}
-	updatetoggle.icon = SEARCH
+	var json_data = {"path": novel}
+	updatetoggle.icon = ICON_SEARCH
 	var headers = ["Content-Type: application/json"]
-	var jsonbody = JSON.stringify(json_data)
-	var err = update_request.request(
-		url,
-		headers,
-		HTTPClient.METHOD_POST,
-		jsonbody
-	)
+	var err = update_request.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify(json_data))
 	if err != OK:
 		push_error("HTTP request failed to start: %s" % err)
 
-func _on_HTTPRequest_request_completed(_result, response_code, _headers, jsonbody):
+func _on_HTTPRequest_request_completed(_result, response_code, _headers, jsonbody) -> void:
 	if response_code == 200:
 		var json = JSON.parse_string(jsonbody.get_string_from_utf8())
 		if json and "text" in json:
 			var result_text = json["text"]
 			var num = download_queue.pop_front()
-			Globals.novel_data.save_chapter_text(
-				novel_data,
-				num,
-				result_text,
-				current_novel
-			)
-			update_chapters(num-1, false)
-			if !download_queue.is_empty():
+			Globals.novel_data.save_chapter_text(novel_data, num, result_text, current_novel)
+			update_chapters(num - 1, false)
+			if not download_queue.is_empty():
 				send_post_request(current_novel, download_queue[0])
 			else:
 				request_handeled = false
@@ -298,10 +547,10 @@ func _on_HTTPRequest_request_completed(_result, response_code, _headers, jsonbod
 		push_error("HTTP Error %s" % response_code)
 	request_handeled = false
 
-func process_update_request(_result, response_code, _headers, jsonbody):
+func process_update_request(_result, response_code, _headers, jsonbody) -> void:
 	if response_code == 200:
 		var json = JSON.parse_string(jsonbody.get_string_from_utf8())
-		updatetoggle.icon = REFRESH_CW
+		updatetoggle.icon = ICON_REFRESH
 		novel_data.max_chapter_num = json["last_update"].to_int()
 		update_max(novel_data.max_chapter_num)
 		Globals.novel_data.novels[current_novel] = novel_data
@@ -328,8 +577,10 @@ func _on_play_pressed() -> void:
 	if current_novel.is_empty():
 		return
 	var target_ch: int = 1
-	if Globals.novel_data.novels.has(current_novel) and Globals.novel_data.novels[current_novel].current_chapter > 0:
-		target_ch = Globals.novel_data.novels[current_novel].current_chapter
+	if Globals.novel_data.novels.has(current_novel):
+		target_ch = Globals.novel_data.novels[current_novel].get_next_chapter_num()
+	elif novel_data:
+		target_ch = novel_data.get_next_chapter_num()
 	_open_chapter(target_ch)
 
 func _on_expand_button_toggled(toggled_on: bool) -> void:
@@ -342,23 +593,21 @@ func _on_expand_button_toggled(toggled_on: bool) -> void:
 	novel_desc.text += " "
 	novel_desc.text = novel_desc.text.rstrip(" ")
 
-func interact_with_lib():
+func interact_with_lib() -> void:
 	if Globals.novel_data.novels.has(current_novel):
 		Globals.novel_data.delete_info(current_novel)
 		Globals.novel_data.novels.erase(current_novel)
-		save_button.icon = BOOK_OPEN
+		_update_save_button_visual(false)
 	else:
 		Globals.novel_data.novels[current_novel] = novel_data
-		save_button.icon = CIRCLE_CHECK_BIG
+		_update_save_button_visual(true)
+	Globals.save_info()
 
-func check_lib():
-	if Globals.novel_data.novels.has(current_novel):
-		save_button.icon = CIRCLE_CHECK_BIG
-	else:
-		save_button.icon = BOOK_OPEN
+func check_lib() -> void:
+	_update_save_button_visual(Globals.novel_data.novels.has(current_novel))
 	novel_data = NovelData.new()
 
-func _download_chapters(id: int):
+func _download_chapters(id: int) -> void:
 	var filters = downloadbutton.get_popup().get_item_text(id)
 	var download_amount = 0
 	match filters:
@@ -376,10 +625,7 @@ func _download_chapters(id: int):
 				LibraryBackupManager.clear_novel_downloads(Globals.novel_data, current_novel)
 				download_list.clear()
 				Globals.save_info()
-				for idx in range(body.get_child_count()):
-					var btn := body.get_child(idx) as Button
-					if btn:
-						_apply_chapter_button_style(btn, idx + 1, false)
+				_refresh_all_chapter_buttons()
 			return
 
 	_ensure_saved_for_permanent_download()
@@ -394,6 +640,9 @@ func _download_chapters(id: int):
 		Globals.download_manager.enqueue_range(current_novel, chaps, false, 0)
 
 func handle_back_request() -> void:
+	if _select_mode:
+		_exit_select_mode()
+		return
 	if cover_full_view and cover_full_view.visible:
 		cover_full_view.hide()
 		return
@@ -402,7 +651,7 @@ func handle_back_request() -> void:
 		return
 	on_prev_pressed()
 
-func on_prev_pressed():
+func on_prev_pressed() -> void:
 	super.on_prev_pressed()
 	Globals.selected_novel = ""
 
