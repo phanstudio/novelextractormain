@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: 4.6.3
+  GODOT_VERSION: 4.8
   EXPORT_NAME: Novelextractor
   PROJECT_PATH: .
 
@@ -50,7 +50,7 @@ jobs:
     name: Android Export
     runs-on: ubuntu-24.04
     container:
-      image: barichello/godot-ci:4.6.3
+      image: barichello/godot-ci:4.8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
             printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/.build_version"
             printf '%s.stable\n' "${GODOT_VERSION}" > "$PROJECT_PATH/android/build/.build_version"
             if [ -f "$PROJECT_PATH/android/build/config.gradle" ]; then
-              sed -i -E 's/(compileSdk[[:space:]]*:[[:space:]]*)[0-9]+/\136/' "$PROJECT_PATH/android/build/config.gradle"
+              sed -i -E 's/(compileSdk[[:space:]]*:[[:space:]]*)35/\136/' "$PROJECT_PATH/android/build/config.gradle"
             fi
             echo "android.suppressUnsupportedCompileSdk=36" >> "$PROJECT_PATH/android/build/gradle.properties"
             touch "$PROJECT_PATH/android/build/.gdignore"
