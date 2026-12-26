@@ -22,6 +22,8 @@ var _view_mode: String = "compact"
 var _unread_count: int = 0
 var _read_pct: int = 0
 var _author_text: String = ""
+var _in_library_badge: bool = false
+var _responsive_w: float = 0.0
 
 signal image_loaded
 signal pressed
@@ -70,19 +72,36 @@ func set_view_mode(mode: String) -> void:
 	elif mode == "grid":
 		grid_layout.visible = true
 		list_layout.visible = false
-		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		custom_minimum_size = Vector2(138, 224)
-		texture_rect.custom_minimum_size = Vector2(132, 182)
 		compact_scrim.visible = false
 		label.visible = true
+		_apply_card_dimensions(132.0)
 	else: # compact (default Tachiyomi compact grid)
 		grid_layout.visible = true
 		list_layout.visible = false
-		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		custom_minimum_size = Vector2(110, 156)
-		texture_rect.custom_minimum_size = Vector2(104, 150)
 		compact_scrim.visible = true
 		label.visible = false
+		_apply_card_dimensions(108.0)
+	_refresh_badges()
+
+func set_responsive_width(card_width: float) -> void:
+	_responsive_w = card_width
+	if _view_mode != "list":
+		_apply_card_dimensions(card_width)
+
+func _apply_card_dimensions(default_w: float) -> void:
+	if _responsive_w > 40.0:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cover_h: float = round(_responsive_w * 1.44)
+		texture_rect.custom_minimum_size = Vector2(0, cover_h)
+		custom_minimum_size = Vector2(0, cover_h + (44.0 if _view_mode == "grid" else 6.0))
+	else:
+		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var cover_h: float = round(default_w * 1.44)
+		texture_rect.custom_minimum_size = Vector2(default_w, cover_h)
+		custom_minimum_size = Vector2(default_w + 6.0, cover_h + (44.0 if _view_mode == "grid" else 6.0))
+
+func set_in_library(in_lib: bool) -> void:
+	_in_library_badge = in_lib
 	_refresh_badges()
 
 func set_info(label_text: String, author_text: String = "") -> void:
@@ -100,14 +119,26 @@ func set_reading_metrics(unread_count: int, read_pct: int) -> void:
 	_refresh_badges()
 
 func _refresh_badges() -> void:
-	# Completed books (unread == 0) show NOTHING on the cover.
-	var show_unread: bool = _unread_count > 0
-	if unread_badge:
-		unread_badge.visible = show_unread
-		unread_badge.text = str(_unread_count)
-	if list_unread_badge:
-		list_unread_badge.visible = show_unread
-		list_unread_badge.text = str(_unread_count)
+	if _in_library_badge:
+		if unread_badge:
+			unread_badge.visible = true
+			unread_badge.text = "In Library"
+		if list_unread_badge:
+			list_unread_badge.visible = true
+			list_unread_badge.text = "In Library"
+		if texture_rect:
+			texture_rect.modulate = Color(0.76, 0.76, 0.80, 1.0)
+	else:
+		if texture_rect:
+			texture_rect.modulate = Color.WHITE
+		# Completed books (unread == 0) show NOTHING on the cover.
+		var show_unread: bool = _unread_count > 0
+		if unread_badge:
+			unread_badge.visible = show_unread
+			unread_badge.text = str(_unread_count)
+		if list_unread_badge:
+			list_unread_badge.visible = show_unread
+			list_unread_badge.text = str(_unread_count)
 
 	var show_pct: bool = Globals.get_show_cover_percentage() if Globals else false
 	if pct_badge:

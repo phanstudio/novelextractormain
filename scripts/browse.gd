@@ -19,6 +19,9 @@ var browesed_list:Array = []
 var searching:bool = false
 var tween: Tween
 var error_tween: Tween
+var _browse_grid: GridContainer = null
+var _browse_scroll: ScrollContainer = null
+var _browse_card_keys: Dictionary = {} # NovelContainer -> novel_key
 
 const NOVEL_CONTAINER = preload("res://scene/custom_components/novel_container.tscn")
 const DEFAULT_GENRE_FOR_BROWSE = "Horror"#"Fantasy" # later add list of default in settings with a list
@@ -30,10 +33,50 @@ func _ready() -> void:
 	search_request.request_completed.connect(process_search_request)
 	for i in novel_holder.get_children():
 		novel_holder.remove_child(i)
+	_setup_responsive_browse_grid()
 	_setup_skeleton_loaders()
 	_apply_theme()
 	if Globals and Globals.has_signal("theme_changed"):
 		Globals.theme_changed.connect(_apply_theme)
+
+func _setup_responsive_browse_grid() -> void:
+	_browse_scroll = get_node_or_null("MarginContainer/Main/MarginContainer/ScrollContainer") as ScrollContainer
+	if _browse_scroll == null:
+		return
+	_browse_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_browse_scroll.resized.connect(_update_browse_columns)
+	if _browse_grid == null:
+		_browse_grid = GridContainer.new()
+		_browse_grid.name = "BrowseGrid"
+		_browse_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_browse_grid.add_theme_constant_override("h_separation", 8)
+		_browse_grid.add_theme_constant_override("v_separation", 12)
+		_browse_grid.visible = false
+		_browse_scroll.add_child(_browse_grid)
+	novel_holder.visible = false
+
+func _calc_browse_grid() -> Dictionary:
+	var avail_w: float = _browse_scroll.size.x if (_browse_scroll and _browse_scroll.size.x > 80.0) else get_viewport_rect().size.x - 32.0
+	avail_w = maxf(avail_w, 260.0)
+	var cols: int = maxi(3, int(floor((avail_w + 8.0) / 118.0)))
+	var card_w: float = maxf(84.0, (avail_w - float(cols - 1) * 8.0) / float(cols))
+	return {"cols": cols, "card_w": card_w}
+
+func _update_browse_columns() -> void:
+	if _browse_grid == null:
+		return
+	var info := _calc_browse_grid()
+	_browse_grid.columns = int(info["cols"])
+	var card_w: float = float(info["card_w"])
+	for child in _browse_grid.get_children():
+		if child is NovelContainer:
+			child.set_responsive_width(card_w)
+
+func _refresh_in_library_badges() -> void:
+	for card in _browse_card_keys.keys():
+		if is_instance_valid(card):
+			var nk: String = str(_browse_card_keys[card])
+			card.set_in_library(Globals.novel_data.novels.has(nk))
 
 func _setup_skeleton_loaders() -> void:
 	if loading_bar:
@@ -116,8 +159,7 @@ func process_search_request(_result, response_code, _headers, jsonbody):
 	var search_error: String = ""
 	if response_code == 200:
 		var json = JSON.parse_string(jsonbody.get_string_from_utf8())
-		for i in novel_holder.get_children():
-			novel_holder.remove_child(i)
+		_clear_browse_items()
 		var count:int = json["count"]
 		if count > 1 and json["results"][0]["name"] != null:
 			load_item(json["results"])
@@ -125,6 +167,8 @@ func process_search_request(_result, response_code, _headers, jsonbody):
 		else:
 			search_error = "zero result for '%s' keyword"% json["query"]
 	loading_bar.hide()
+	if _browse_grid:
+		_browse_grid.hide()
 	novel_holder.hide()
 	if search_error:
 		show_error(search_error)
@@ -170,22 +214,47 @@ func process_novel_info_request(_result, response_code, _headers, jsonbody):
 
 func _load_browsed_content(clear:bool= true):
 	if clear:
-		for i in novel_holder.get_children():
-			novel_holder.remove_child(i)
+		_clear_browse_items()
 	load_item(browesed_list)
 
+func _clear_browse_items() -> void:
+	_browse_card_keys.clear()
+	if _browse_grid:
+		for c in _browse_grid.get_children():
+			_browse_grid.remove_child(c)
+			c.queue_free()
+	for i in novel_holder.get_children():
+		novel_holder.remove_child(i)
+		i.queue_free()
+
 func load_item(list:Array):
+	var target: Container = _browse_grid if _browse_grid != null else novel_holder
+	var info := _calc_browse_grid()
+	if _browse_grid:
+		_browse_grid.columns = int(info["cols"])
 	var count = 0
 	for i in list:
 		if !i["name"]: continue
-		var novel_container:NovelContainer = NOVEL_CONTAINER.instantiate()
-		novel_holder.add_child(novel_container)
+		var novel_container: NovelContainer = NOVEL_CONTAINER.instantiate()
+		target.add_child(novel_container)
 		novel_container.set_view_mode("compact")
+		if _browse_grid:
+			novel_container.set_responsive_width(float(info["card_w"]))
 		novel_container.set_info(i["name"])
+		var novel_key: String = str(i.get("path", "")).replace("novel/", "")
+		_browse_card_keys[novel_container] = novel_key
+		novel_container.set_in_library(Globals.novel_data.novels.has(novel_key))
 		novel_container.get_image_from_url(i["cover"])
 		if count == 0:
 			count += 1
-			novel_container.image_loaded.connect(func(): error_page.hide(); loading_bar.hide(); novel_holder.show())
+			novel_container.image_loaded.connect(func():
+				error_page.hide()
+				loading_bar.hide()
+				if _browse_grid:
+					_browse_grid.show()
+				else:
+					novel_holder.show()
+			)
 		novel_container.pressed.connect(_open_novel.bind(i, novel_container.image))
 
 func _open_novel(info, img):
@@ -227,6 +296,7 @@ func _on_close_pressed() -> void:
 	control.current_novel = ""
 	control.hide()
 	control.check_lib()
+	_refresh_in_library_badges()
 
 func _on_save_button_pressed() -> void: # we need to delete the image at this point when we are remove the save
 	if !Globals.novel_data.novels.has(control.current_novel):
@@ -236,10 +306,13 @@ func _on_save_button_pressed() -> void: # we need to delete the image at this po
 			control.current_novel
 		)
 	control.interact_with_lib()
+	_refresh_in_library_badges()
 
 func _on_tab_container_tab_changed(tab: int) -> void:
 	if tab != get_index(): # should we load it when we are here
 		control.current_novel = ""
+	else:
+		_refresh_in_library_badges()
 
 func show_error(value:String= "Something went wrong"):
 	error_label.text = value
@@ -284,6 +357,8 @@ func _on_searchbutton_pressed() -> void:
 	)
 	if err != OK:
 		push_error("HTTP request failed to start: %s" % err)
+	if _browse_grid:
+		_browse_grid.hide()
 	novel_holder.hide()
 	loading_bar.show()
 
@@ -303,6 +378,8 @@ func _on_reload_button_2_pressed() -> void:
 		searching = false
 	search.text = ""
 	clear_button.hide()
+	if _browse_grid:
+		_browse_grid.hide()
 	novel_holder.hide()
 	loading_bar.show()
 	error_page.hide()

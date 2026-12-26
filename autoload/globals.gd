@@ -177,6 +177,20 @@ func set_library_view_mode(mode: String, persist: bool = true) -> void:
 		novel_data.settings["library_view_mode"] = mode
 		save_info()
 
+func get_library_layout_mode() -> String:
+	if novel_data == null:
+		return "auto"
+	var mode: String = str(novel_data.settings.get("library_layout_mode", "auto"))
+	return mode if mode in ["auto", "2col", "3col", "centered"] else "auto"
+
+func set_library_layout_mode(mode: String, persist: bool = true) -> void:
+	if not (mode in ["auto", "2col", "3col", "centered"]):
+		return
+	if novel_data != null and persist:
+		novel_data.settings["library_layout_mode"] = mode
+		save_info()
+	theme_changed.emit()
+
 func save_info() -> void:
 	save_novel_save(novel_data, save_path)
 

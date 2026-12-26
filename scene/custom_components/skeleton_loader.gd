@@ -8,21 +8,22 @@ static func create_cards_skeleton(count: int = 9, compact: bool = true) -> Skele
 	var loader := SkeletonLoader.new()
 	loader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	loader.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var flow := HFlowContainer.new()
-	flow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	flow.add_theme_constant_override("h_separation", 10)
-	flow.add_theme_constant_override("v_separation", 12)
-	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	loader.add_child(flow)
-	var card_size := Vector2(104, 150) if compact else Vector2(136, 190)
+	var grid := GridContainer.new()
+	grid.columns = 3 if compact else 2
+	grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 12)
+	loader.add_child(grid)
 	for i in range(count):
 		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 6)
-		var cover := loader._make_block(card_size, 9)
+		var cover := loader._make_block(Vector2(0, 148 if compact else 184), 9, true)
 		col.add_child(cover)
 		if not compact:
-			col.add_child(loader._make_block(Vector2(card_size.x * 0.85, 12), 5))
-		flow.add_child(col)
+			col.add_child(loader._make_block(Vector2(0, 12), 5, true))
+		grid.add_child(col)
 	return loader
 
 static func create_detail_skeleton() -> SkeletonLoader:
