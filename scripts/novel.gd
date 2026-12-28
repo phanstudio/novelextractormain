@@ -32,6 +32,8 @@ var request_handeled: bool = false
 # Tachiyomi Multi-Select state
 var _select_mode: bool = false
 var _selected_chapters: Dictionary = {} # int -> true
+var _last_selected_chapter: int = -1
+var _cover_opened_ms: int = 0
 var _select_toggle_btn: Button = null
 var _select_bar: PanelContainer = null
 var _select_count_label: Label = null
@@ -39,6 +41,8 @@ var _select_count_label: Label = null
 const ICON_DOWNLOAD = preload("res://assets/svg/luxury/download_thin.svg")
 const ICON_CHECK_SINGLE = preload("res://assets/svg/luxury/check_single.svg")
 const ICON_CHECK_DOUBLE = preload("res://assets/svg/luxury/check_double.svg")
+const ICON_UNREAD = preload("res://assets/svg/luxury/unread_thin.svg")
+const ICON_CLOSE = preload("res://assets/svg/luxury/close_thin.svg")
 const ICON_BOOKMARK_ON = preload("res://assets/svg/luxury/bookmark_filled.svg")
 const ICON_BOOKMARK_OFF = preload("res://assets/svg/luxury/bookmark_outline.svg")
 const ICON_REFRESH = preload("res://assets/svg/luxury/refresh_thin.svg")
@@ -100,9 +104,9 @@ func _apply_theme() -> void:
 		ch_sb.content_margin_bottom = 76.0
 		(body.get_parent() as PanelContainer).add_theme_stylebox_override("panel", ch_sb)
 
-	# Compact Tachiyomi cover size (92x132) inside 8px rounded clip container + hero spacing
+	# Prominent Tachiyomi cover size (118x170) inside 9px rounded clip container + hero spacing
 	if novel_cover:
-		novel_cover.custom_minimum_size = Vector2(92, 132)
+		novel_cover.custom_minimum_size = Vector2(118, 170)
 		novel_cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		if novel_cover.get_parent() is HBoxContainer:
 			var hero := novel_cover.get_parent() as HBoxContainer
@@ -175,17 +179,21 @@ func _apply_theme() -> void:
 	if legacy_play_wrap:
 		legacy_play_wrap.visible = false
 
-	# Anchor currently_reading as a Tachiyomi bottom-right floating FAB ("▶ Ch. 13")
+	# Anchor currently_reading as an auto-sizing Tachiyomi bottom-right floating FAB ("▶ Ch. 1096")
 	if currently_reading:
 		if currently_reading.get_parent() != self:
 			currently_reading.reparent(self, false)
+		currently_reading.clip_text = false
 		currently_reading.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		currently_reading.offset_left = -124.0
+		currently_reading.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		currently_reading.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		currently_reading.offset_left = -18.0
 		currently_reading.offset_top = -64.0
 		currently_reading.offset_right = -18.0
 		currently_reading.offset_bottom = -18.0
+		currently_reading.size = Vector2.ZERO
 		currently_reading.z_index = 15
-		currently_reading.custom_minimum_size = Vector2(106, 46)
+		currently_reading.custom_minimum_size = Vector2(96, 46)
 		currently_reading.icon = ICON_PLAY
 		currently_reading.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		currently_reading.add_theme_constant_override("h_separation", 6)
@@ -237,14 +245,14 @@ func _setup_select_ui() -> void:
 		filterbutton.get_parent().add_child(_select_toggle_btn)
 		filterbutton.get_parent().move_child(_select_toggle_btn, filterbutton.get_index())
 
-	# Floating Tachiyomi Multi-Select Action Bar at bottom
+	# Floating Tachiyomi Multi-Select Action Bar at bottom (icons instead of text labels!)
 	if _select_bar == null:
 		_select_bar = PanelContainer.new()
 		_select_bar.visible = false
 		_select_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		_select_bar.offset_left = 14.0
-		_select_bar.offset_right = -14.0
-		_select_bar.offset_top = -74.0
+		_select_bar.offset_left = 18.0
+		_select_bar.offset_right = -18.0
+		_select_bar.offset_top = -76.0
 		_select_bar.offset_bottom = -14.0
 		_select_bar.z_index = 20
 
@@ -255,48 +263,29 @@ func _setup_select_ui() -> void:
 
 		_select_count_label = Label.new()
 		_select_count_label.text = "0"
-		_select_count_label.add_theme_font_size_override("font_size", 12)
+		_select_count_label.custom_minimum_size = Vector2(30, 0)
+		_select_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_select_count_label.add_theme_font_size_override("font_size", 13)
 		row.add_child(_select_count_label)
 
-		var all_btn := Button.new()
-		all_btn.text = "All"
-		all_btn.focus_mode = Control.FOCUS_NONE
-		all_btn.custom_minimum_size = Vector2(44, 38)
-		all_btn.add_theme_font_size_override("font_size", 12)
-		all_btn.pressed.connect(_on_select_all_pressed)
-		row.add_child(all_btn)
-
-		var read_btn := Button.new()
-		read_btn.text = "Read"
-		read_btn.focus_mode = Control.FOCUS_NONE
-		read_btn.custom_minimum_size = Vector2(54, 38)
-		read_btn.add_theme_font_size_override("font_size", 12)
-		read_btn.pressed.connect(_on_bulk_mark_read.bind(true))
-		row.add_child(read_btn)
-
-		var unread_btn := Button.new()
-		unread_btn.text = "Unread"
-		unread_btn.focus_mode = Control.FOCUS_NONE
-		unread_btn.custom_minimum_size = Vector2(60, 38)
-		unread_btn.add_theme_font_size_override("font_size", 12)
-		unread_btn.pressed.connect(_on_bulk_mark_read.bind(false))
-		row.add_child(unread_btn)
-
-		var dl_btn := Button.new()
-		dl_btn.text = "DL"
-		dl_btn.focus_mode = Control.FOCUS_NONE
-		dl_btn.custom_minimum_size = Vector2(44, 38)
-		dl_btn.add_theme_font_size_override("font_size", 12)
-		dl_btn.pressed.connect(_on_bulk_download_pressed)
-		row.add_child(dl_btn)
-
-		var done_btn := Button.new()
-		done_btn.text = "Done"
-		done_btn.focus_mode = Control.FOCUS_NONE
-		done_btn.custom_minimum_size = Vector2(52, 38)
-		done_btn.add_theme_font_size_override("font_size", 12)
-		done_btn.pressed.connect(_exit_select_mode)
-		row.add_child(done_btn)
+		var actions := [
+			{"icon": ICON_SELECT, "tip": "Select all / clear", "cb": _on_select_all_pressed, "accent": false},
+			{"icon": ICON_CHECK_DOUBLE, "tip": "Mark selected as read", "cb": _on_bulk_mark_read.bind(true), "accent": false},
+			{"icon": ICON_UNREAD, "tip": "Mark selected as unread", "cb": _on_bulk_mark_read.bind(false), "accent": false},
+			{"icon": ICON_DOWNLOAD, "tip": "Download selected", "cb": _on_bulk_download_pressed, "accent": true},
+			{"icon": ICON_CLOSE, "tip": "Exit selection", "cb": _exit_select_mode, "accent": false},
+		]
+		for act in actions:
+			var b := Button.new()
+			b.icon = act["icon"]
+			b.tooltip_text = str(act["tip"])
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.focus_mode = Control.FOCUS_NONE
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size = Vector2(42, 42)
+			AppTheme.style_ghost_icon_button(b, bool(act["accent"]))
+			b.pressed.connect(act["cb"])
+			row.add_child(b)
 
 		add_child(_select_bar)
 
@@ -424,17 +413,21 @@ func set_cover(img: Texture) -> void:
 		cover_full_image.texture = img
 
 func _on_novel_cover_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	# Open on release (not press-down) so lifting finger doesn't immediately trigger the full-view close button
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_open_cover_full_view()
-	elif event is InputEventScreenTouch and event.pressed:
+	elif event is InputEventScreenTouch and not event.pressed:
 		_open_cover_full_view()
 
 func _open_cover_full_view() -> void:
 	if cover_full_view and cover_full_image and novel_cover and novel_cover.texture:
 		cover_full_image.texture = novel_cover.texture
+		_cover_opened_ms = Time.get_ticks_msec()
 		cover_full_view.show()
 
 func _on_cover_full_view_close_pressed() -> void:
+	if Time.get_ticks_msec() - _cover_opened_ms < 220:
+		return
 	if cover_full_view:
 		cover_full_view.hide()
 
@@ -521,8 +514,40 @@ func create_chapters(key) -> void:
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(func(): _on_chapter_clicked(chap_num))
+	button.long_pressed.connect(func(): _on_chapter_long_pressed(chap_num))
 	_apply_chapter_button_style(button, chap_num, chap_num in download_list)
 	body.add_child(button)
+
+func _on_chapter_long_pressed(chap_num: int) -> void:
+	if not _select_mode:
+		_select_mode = true
+		_selected_chapters.clear()
+		_selected_chapters[chap_num] = true
+		_last_selected_chapter = chap_num
+		if _select_bar:
+			_select_bar.visible = true
+		if currently_reading:
+			currently_reading.visible = false
+		if _select_toggle_btn:
+			_select_toggle_btn.tooltip_text = "Cancel selection"
+			AppTheme.style_ghost_icon_button(_select_toggle_btn, true)
+		_update_select_count()
+		_refresh_all_chapter_buttons()
+		return
+
+	# Bi-directional shift/range select when already in select mode
+	var anchor: int = _last_selected_chapter if _last_selected_chapter > 0 else chap_num
+	var start_ch: int = mini(anchor, chap_num)
+	var end_ch: int = maxi(anchor, chap_num)
+	for ch in range(start_ch, end_ch + 1):
+		var idx: int = ch - 1
+		if idx >= 0 and idx < body.get_child_count():
+			var btn := body.get_child(idx) as Button
+			if btn and btn.visible:
+				_selected_chapters[ch] = true
+	_last_selected_chapter = chap_num
+	_update_select_count()
+	_refresh_all_chapter_buttons()
 
 func _on_chapter_clicked(chap_num: int) -> void:
 	if _select_mode:
@@ -530,12 +555,15 @@ func _on_chapter_clicked(chap_num: int) -> void:
 			_selected_chapters.erase(chap_num)
 		else:
 			_selected_chapters[chap_num] = true
+		_last_selected_chapter = chap_num
 		_update_select_count()
 		var idx: int = chap_num - 1
 		if idx >= 0 and idx < body.get_child_count():
 			var btn := body.get_child(idx) as Button
 			if btn:
 				_apply_chapter_button_style(btn, chap_num, chap_num in download_list)
+		if _selected_chapters.is_empty():
+			_exit_select_mode()
 		return
 	_open_chapter(chap_num)
 

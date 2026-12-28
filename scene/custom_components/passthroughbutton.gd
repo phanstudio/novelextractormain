@@ -10,6 +10,7 @@ signal long_pressed
 
 var _tracking: bool = false
 var _cancelled: bool = false
+var _long_fired: bool = false
 var _press_global_pos: Vector2 = Vector2.ZERO
 var _press_time_ms: int = 0
 var _visual_dimmed: bool = false
@@ -34,7 +35,7 @@ func _gui_input(event: InputEvent) -> void:
 			_cancel_press()
 
 func _process(_delta: float) -> void:
-	if not _tracking or _cancelled:
+	if not _tracking or _cancelled or _long_fired:
 		set_process(false)
 		return
 	var elapsed_ms: int = Time.get_ticks_msec() - _press_time_ms
@@ -42,10 +43,19 @@ func _process(_delta: float) -> void:
 	if not _visual_dimmed and elapsed_ms >= 40:
 		_visual_dimmed = true
 		self_modulate.a = 0.78
+	if float(elapsed_ms) / 1000.0 >= long_press_threshold:
+		_long_fired = true
+		_tracking = false
+		_restore_visual()
+		set_process(false)
+		if OS.has_feature("android") or OS.has_feature("ios"):
+			Input.vibrate_handheld(25)
+		long_pressed.emit()
 
 func _begin_press(global_pos: Vector2) -> void:
 	_tracking = true
 	_cancelled = false
+	_long_fired = false
 	_visual_dimmed = false
 	_press_global_pos = global_pos
 	_press_time_ms = Time.get_ticks_msec()
@@ -63,6 +73,9 @@ func _restore_visual() -> void:
 		self_modulate.a = 1.0
 
 func _end_press(global_pos: Vector2) -> void:
+	if _long_fired:
+		_long_fired = false
+		return
 	if not _tracking:
 		return
 	var was_cancelled: bool = _cancelled

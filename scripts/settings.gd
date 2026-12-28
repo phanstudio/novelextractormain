@@ -34,9 +34,9 @@ const AUTO_BACKUP_KEYS: Array[String] = ["off", "daily", "weekly"]
 const INTERRUPT_MODES: Array[String] = ["pause", "duck", "keep"]
 const TEMP_POOL_SIZES_MB: Array[int] = [25, 50, 100, 250]
 const SETTINGS_TABS := [
-	{"id": "appearance", "label": "Appearance"},
+	{"id": "appearance", "label": "Theme"},
 	{"id": "reader", "label": "Reader"},
-	{"id": "downloads", "label": "Downloads"},
+	{"id": "downloads", "label": "Cache"},
 	{"id": "data", "label": "Data"},
 ]
 const THEME_ORDER: Array[String] = ["dusk", "midnight", "parchment", "oled"]
@@ -121,6 +121,11 @@ func _setup_tabbed_settings_ui() -> void:
 	var list_vbox := get_node_or_null("MarginContainer/Main/ScrollContainer/MarginContainer/VBoxContainer") as VBoxContainer
 	if main_vbox == null or list_vbox == null:
 		return
+
+	# Disable horizontal scroll so Settings NEVER bleeds past mobile screen width
+	var main_scroll := get_node_or_null("MarginContainer/Main/ScrollContainer") as ScrollContainer
+	if main_scroll:
+		main_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
 	# Hide redundant bottom Save footer (all settings auto-save immediately)
 	var footer := main_vbox.get_node_or_null("footer")
@@ -282,9 +287,21 @@ func _setup_tabbed_settings_ui() -> void:
 	var dl_c1 := _make_inset_card()
 	dl_page.add_child(dl_c1["card"])
 	var dl_b1: VBoxContainer = dl_c1["box"]
-	_move_existing(list_vbox, "SmartDownloadPermRow", dl_b1)
+	var save_temp_row := _move_existing(list_vbox, "SmartDownloadPermRow", dl_b1)
+	if save_temp_row:
+		var st_lbl := save_temp_row.get_node_or_null("Label") as Label
+		if st_lbl:
+			st_lbl.text = "Save Temp:"
+			st_lbl.clip_text = true
+			st_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	dl_b1.add_child(HSeparator.new())
-	_move_existing(list_vbox, "TempPoolSizeRow", dl_b1)
+	var pool_row := _move_existing(list_vbox, "TempPoolSizeRow", dl_b1)
+	if pool_row:
+		var pl_lbl := pool_row.get_node_or_null("Label") as Label
+		if pl_lbl:
+			pl_lbl.text = "Download Pool:"
+			pl_lbl.clip_text = true
+			pl_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 	dl_page.add_child(_make_section_header("Queue & Temp Cache"))
 	var dl_c2 := _make_inset_card()
@@ -340,7 +357,13 @@ func _setup_tabbed_settings_ui() -> void:
 	var dt_b2: VBoxContainer = dt_c2["box"]
 	_move_existing(list_vbox, "AutoBackupRow", dt_b2)
 	dt_b2.add_child(HSeparator.new())
-	_move_existing(list_vbox, "IncludeChaptersRow", dt_b2)
+	var inc_row := _move_existing(list_vbox, "IncludeChaptersRow", dt_b2)
+	if inc_row:
+		var inc_lbl := inc_row.get_node_or_null("Label") as Label
+		if inc_lbl:
+			inc_lbl.text = "Include Chapters:"
+			inc_lbl.clip_text = true
+			inc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_move_existing(list_vbox, "CreateBackupButton", dt_b2)
 	_move_existing(list_vbox, "BackupsTitle", dt_b2)
 	_move_existing(list_vbox, "BackupsList", dt_b2)
