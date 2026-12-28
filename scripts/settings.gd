@@ -43,6 +43,8 @@ const THEME_ORDER: Array[String] = ["dusk", "midnight", "parchment", "oled"]
 const FONT_ORDER: Array[String] = ["lora", "garamond", "inter"]
 const LAYOUT_KEYS: Array[String] = ["auto", "2col", "3col", "centered"]
 const LAYOUT_LABELS: Array[String] = ["Auto Fill", "2 Columns", "3 Columns", "Centered"]
+const ICON_TRASH = preload("res://assets/svg/luxury/trash_thin.svg")
+const ICON_RESTORE = preload("res://assets/svg/luxury/restore_thin.svg")
 
 var _voice_ids: PackedStringArray = PackedStringArray()
 var _export_as_zip: bool = true
@@ -58,6 +60,7 @@ var _read_aloud_toggle: CheckButton = null
 var _library_layout_option: OptionButton = null
 var _export_include_chapters_toggle: CheckButton = null
 var _segmented_wrap: PanelContainer = null
+var _storage_bar_wrap: VBoxContainer = null
 var _toast_panel: PanelContainer = null
 var _toast_label: Label = null
 var _toast_bar: ProgressBar = null
@@ -122,10 +125,11 @@ func _setup_tabbed_settings_ui() -> void:
 	if main_vbox == null or list_vbox == null:
 		return
 
-	# Disable horizontal scroll so Settings NEVER bleeds past mobile screen width
+	# Use SCROLL_MODE_SHOW_NEVER + clip_contents so wide children NEVER push Settings off-screen!
 	var main_scroll := get_node_or_null("MarginContainer/Main/ScrollContainer") as ScrollContainer
 	if main_scroll:
-		main_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		main_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		main_scroll.clip_contents = true
 
 	# Hide redundant bottom Save footer (all settings auto-save immediately)
 	var footer := main_vbox.get_node_or_null("footer")
@@ -244,11 +248,16 @@ func _setup_tabbed_settings_ui() -> void:
 
 	var font_row := HBoxContainer.new()
 	var font_lbl := Label.new()
-	font_lbl.text = "Default Story Font"
+	font_lbl.text = "Story Font"
 	font_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	font_lbl.clip_text = true
+	font_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	font_row.add_child(font_lbl)
 	_story_font_option = OptionButton.new()
-	_story_font_option.custom_minimum_size = Vector2(160, 38)
+	_story_font_option.custom_minimum_size = Vector2(132, 38)
+	_story_font_option.fit_to_longest_item = false
+	_story_font_option.clip_text = true
+	_story_font_option.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for fid in FONT_ORDER:
 		_story_font_option.add_item(str(AppTheme.STORY_FONTS[fid]["label"]))
 	_story_font_option.select(max(0, FONT_ORDER.find(Globals.get_story_font_id())))
@@ -372,9 +381,15 @@ func _setup_tabbed_settings_ui() -> void:
 	var dt_c3 := _make_inset_card()
 	dt_page.add_child(dt_c3["card"])
 	var dt_b3: VBoxContainer = dt_c3["box"]
+	_storage_bar_wrap = VBoxContainer.new()
+	_storage_bar_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_storage_bar_wrap.add_theme_constant_override("separation", 8)
+	dt_b3.add_child(_storage_bar_wrap)
 	_move_existing(list_vbox, "StorageSummaryLabel", dt_b3)
-	_move_existing(list_vbox, "ClearAllDownloadsButton", dt_b3)
+	if storage_summary_label:
+		storage_summary_label.visible = false
 	_move_existing(list_vbox, "StorageList", dt_b3)
+	_move_existing(list_vbox, "ClearAllDownloadsButton", dt_b3)
 
 	dt_page.add_child(_make_section_header("Cloud Sync"))
 	var dt_c4 := _make_inset_card()
@@ -610,6 +625,10 @@ func _apply_theme() -> void:
 	if _toast_panel:
 		AppTheme.apply_glassmorphic(_toast_panel, 16.0, 14.0, 10.0)
 	_style_tab_buttons()
+	if backups_list:
+		_refresh_backups_list()
+	if storage_list and storage_summary_label:
+		_refresh_storage_list()
 
 func _populate_window_expand_options() -> void:
 	if window_expand == null:
@@ -707,6 +726,7 @@ func _on_create_backup_button_pressed() -> void:
 			int(res.get("chapter_count", 0)),
 		])
 		_refresh_backups_list()
+		_refresh_storage_list()
 	else:
 		_show_status("Backup failed: %s" % str(res.get("error", "Unknown error")), true)
 
@@ -727,46 +747,59 @@ func _refresh_backups_list() -> void:
 		backups_list.add_child(_build_backup_row(item))
 
 func _build_backup_row(item: Dictionary) -> Control:
+	var p := AppTheme.get_palette()
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.101961, 0.105882, 0.184314, 1)
-	style.content_margin_left = 10
-	style.content_margin_top = 6
-	style.content_margin_right = 10
-	style.content_margin_bottom = 6
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_right = 6
-	style.corner_radius_bottom_left = 6
-	panel.add_theme_stylebox_override("panel", style)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface2"], 10, 10.0, 8.0))
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 6)
 	panel.add_child(hbox)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.custom_minimum_size.x = 0
+	info.add_theme_constant_override("separation", 2)
 	hbox.add_child(info)
 
 	var name_lbl := Label.new()
-	name_lbl.text = str(item["filename"])
+	name_lbl.text = str(item["filename"]).replace("novelextractor_", "").replace(".zip", "").replace(".json", "")
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_color_override("font_color", p["fg"])
 	info.add_child(name_lbl)
 
 	var meta_lbl := Label.new()
 	var kind_tag: String = "Auto" if bool(item["is_auto"]) else "Manual"
-	meta_lbl.text = "%s  •  %s" % [kind_tag, LibraryBackupManager.format_size(int(item["size_bytes"]))]
-	meta_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+	meta_lbl.text = "%s · %s" % [kind_tag, LibraryBackupManager.format_size(int(item["size_bytes"]))]
+	meta_lbl.clip_text = true
+	meta_lbl.add_theme_font_size_override("font_size", 11)
+	meta_lbl.add_theme_color_override("font_color", p["muted"])
 	info.add_child(meta_lbl)
 
 	var backup_path: String = str(item["path"])
 	var restore_btn := Button.new()
-	restore_btn.text = "Restore"
+	restore_btn.icon = ICON_RESTORE
+	restore_btn.tooltip_text = "Restore backup"
+	restore_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	restore_btn.focus_mode = Control.FOCUS_NONE
+	restore_btn.custom_minimum_size = Vector2(36, 36)
+	AppTheme.style_ghost_icon_button(restore_btn, true)
 	restore_btn.pressed.connect(_on_restore_backup_pressed.bind(backup_path, str(item["filename"])))
 	hbox.add_child(restore_btn)
 
 	var delete_btn := Button.new()
-	delete_btn.text = "Delete"
+	delete_btn.icon = ICON_TRASH
+	delete_btn.tooltip_text = "Delete backup"
+	delete_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	delete_btn.focus_mode = Control.FOCUS_NONE
+	delete_btn.custom_minimum_size = Vector2(36, 36)
+	AppTheme.style_ghost_icon_button(delete_btn, false)
+	delete_btn.add_theme_color_override("icon_normal_color", p["danger"])
+	delete_btn.add_theme_color_override("icon_hover_color", p["danger"])
+	delete_btn.add_theme_color_override("icon_pressed_color", p["danger"])
 	delete_btn.pressed.connect(_on_delete_backup_pressed.bind(backup_path, str(item["filename"])))
 	hbox.add_child(delete_btn)
 
@@ -799,6 +832,7 @@ func _on_delete_backup_pressed(backup_path: String, filename: String) -> void:
 			if err == OK:
 				_show_status("Deleted backup %s." % filename)
 				_refresh_backups_list()
+				_refresh_storage_list()
 			else:
 				_show_status("Failed to delete backup (error %d)." % err, true)
 	)
@@ -861,6 +895,10 @@ func _format_voice_label(raw_id: String, index: int) -> String:
 func _populate_default_voices() -> void:
 	if not default_voice_option:
 		return
+	if default_voice_option:
+		default_voice_option.fit_to_longest_item = false
+		default_voice_option.clip_text = true
+		default_voice_option.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	default_voice_option.clear()
 	_voice_ids = DisplayServer.tts_get_voices_for_language("en")
 	var popup := default_voice_option.get_popup()
@@ -977,6 +1015,7 @@ func _refresh_storage_list() -> void:
 	]
 	if clear_temp_cache_btn:
 		clear_temp_cache_btn.disabled = (temp_bytes == 0)
+	_render_samsung_storage_bar(dl_bytes, temp_bytes, bk_bytes)
 
 	var novels: Array = summary.get("novels", [])
 	if clear_all_downloads_btn:
@@ -985,50 +1024,152 @@ func _refresh_storage_list() -> void:
 	if novels.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.text = "No downloaded chapters stored."
-		empty_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+		empty_lbl.add_theme_color_override("font_color", AppTheme.color("muted"))
+		empty_lbl.add_theme_font_size_override("font_size", 12)
 		storage_list.add_child(empty_lbl)
 		return
 
 	for item in novels:
 		storage_list.add_child(_build_storage_row(item))
 
+func _render_samsung_storage_bar(dl_bytes: int, temp_bytes: int, bk_bytes: int) -> void:
+	if _storage_bar_wrap == null:
+		return
+	for c in _storage_bar_wrap.get_children():
+		_storage_bar_wrap.remove_child(c)
+		c.queue_free()
+
+	var p := AppTheme.get_palette()
+	var total_bytes: int = dl_bytes + temp_bytes + bk_bytes
+
+	# Top total readout
+	var top_row := HBoxContainer.new()
+	var total_lbl := Label.new()
+	total_lbl.text = LibraryBackupManager.format_size(total_bytes)
+	AppTheme.style_editorial_header(total_lbl, 22)
+	top_row.add_child(total_lbl)
+	var sub_lbl := Label.new()
+	sub_lbl.text = "  used"
+	sub_lbl.size_flags_vertical = Control.SIZE_SHRINK_END
+	sub_lbl.add_theme_font_size_override("font_size", 12)
+	sub_lbl.add_theme_color_override("font_color", p["muted"])
+	top_row.add_child(sub_lbl)
+	_storage_bar_wrap.add_child(top_row)
+
+	# Rounded segmented bar (Samsung Device Care style)
+	var bar_clip := PanelContainer.new()
+	bar_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	bar_clip.custom_minimum_size = Vector2(0, 12)
+	bar_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar_clip.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface2"], 6, 0.0, 0.0))
+	_storage_bar_wrap.add_child(bar_clip)
+
+	var seg_hbox := HBoxContainer.new()
+	seg_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seg_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	seg_hbox.add_theme_constant_override("separation", 2)
+	bar_clip.add_child(seg_hbox)
+
+	var col_dl: Color = p["accent"]
+	var col_temp := Color("#7B9ACC")
+	var col_bk: Color = p["success"]
+
+	if total_bytes > 0:
+		for seg in [
+			{"bytes": dl_bytes, "col": col_dl},
+			{"bytes": temp_bytes, "col": col_temp},
+			{"bytes": bk_bytes, "col": col_bk},
+		]:
+			var b: int = int(seg["bytes"])
+			if b <= 0:
+				continue
+			var r := ColorRect.new()
+			r.color = seg["col"]
+			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			r.size_flags_stretch_ratio = maxf(0.04, float(b) / float(total_bytes))
+			seg_hbox.add_child(r)
+
+	# Clean 3-column legend
+	var leg_row := HBoxContainer.new()
+	leg_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leg_row.add_theme_constant_override("separation", 8)
+	_storage_bar_wrap.add_child(leg_row)
+
+	for item in [
+		{"name": "Chapters", "bytes": dl_bytes, "col": col_dl},
+		{"name": "Temp", "bytes": temp_bytes, "col": col_temp},
+		{"name": "Backups", "bytes": bk_bytes, "col": col_bk},
+	]:
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_theme_constant_override("separation", 1)
+		var hdr := HBoxContainer.new()
+		hdr.add_theme_constant_override("separation", 5)
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(8, 8)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.add_theme_stylebox_override("panel", AppTheme.make_flat(item["col"], 4, 0.0, 0.0))
+		hdr.add_child(dot)
+		var nl := Label.new()
+		nl.text = str(item["name"])
+		nl.add_theme_font_size_override("font_size", 11)
+		nl.add_theme_color_override("font_color", p["muted"])
+		hdr.add_child(nl)
+		cell.add_child(hdr)
+
+		var sz := Label.new()
+		sz.text = LibraryBackupManager.format_size(int(item["bytes"]))
+		sz.add_theme_font_size_override("font_size", 12)
+		sz.add_theme_color_override("font_color", p["fg"])
+		cell.add_child(sz)
+		leg_row.add_child(cell)
+
 func _build_storage_row(item: Dictionary) -> Control:
+	var p := AppTheme.get_palette()
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.101961, 0.105882, 0.184314, 1)
-	style.content_margin_left = 10
-	style.content_margin_top = 6
-	style.content_margin_right = 10
-	style.content_margin_bottom = 6
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_right = 6
-	style.corner_radius_bottom_left = 6
-	panel.add_theme_stylebox_override("panel", style)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface2"], 10, 10.0, 8.0))
 
 	var hbox := HBoxContainer.new()
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_theme_constant_override("separation", 8)
 	panel.add_child(hbox)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.custom_minimum_size.x = 0
+	info.add_theme_constant_override("separation", 2)
 	hbox.add_child(info)
 
 	var name_lbl := Label.new()
 	name_lbl.text = str(item["name"])
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_color_override("font_color", p["fg"])
 	info.add_child(name_lbl)
 
 	var meta_lbl := Label.new()
-	meta_lbl.text = "%d chapter(s)  •  %s" % [
+	meta_lbl.text = "%d ch · %s" % [
 		int(item["chapter_count"]),
 		LibraryBackupManager.format_size(int(item["size_bytes"])),
 	]
-	meta_lbl.modulate = Color(0.75, 0.78, 0.88, 1.0)
+	meta_lbl.clip_text = true
+	meta_lbl.add_theme_font_size_override("font_size", 11)
+	meta_lbl.add_theme_color_override("font_color", p["muted"])
 	info.add_child(meta_lbl)
 
 	var clear_btn := Button.new()
-	clear_btn.text = "Clear"
+	clear_btn.icon = ICON_TRASH
+	clear_btn.tooltip_text = "Delete downloads"
+	clear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clear_btn.focus_mode = Control.FOCUS_NONE
+	clear_btn.custom_minimum_size = Vector2(36, 36)
+	AppTheme.style_ghost_icon_button(clear_btn, false)
+	clear_btn.add_theme_color_override("icon_normal_color", p["danger"])
+	clear_btn.add_theme_color_override("icon_hover_color", p["danger"])
+	clear_btn.add_theme_color_override("icon_pressed_color", p["danger"])
 	clear_btn.pressed.connect(_on_clear_novel_downloads_pressed.bind(str(item["key"]), str(item["name"])))
 	hbox.add_child(clear_btn)
 
