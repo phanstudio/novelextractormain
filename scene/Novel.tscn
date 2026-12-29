@@ -11,6 +11,12 @@
 [ext_resource type="Texture2D" uid="uid://cfkdsgfpnv8wn" path="res://assets/svg/circle-play.svg" id="6_3oiyq"]
 [ext_resource type="Texture2D" uid="uid://bsokmx6rss0m4" path="res://assets/svg/list-filter.svg" id="6_5twmx"]
 [ext_resource type="Script" uid="uid://b6u6aurto88b0" path="res://scripts/safe_area_margin.gd" id="11_safe"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/select_thin.svg" id="12_select"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/check_double.svg" id="13_read"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/unread_thin.svg" id="14_unread"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/download_thin.svg" id="15_dl"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/close_thin.svg" id="16_close"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/play_thin.svg" id="17_play"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_8ub0v"]
 
@@ -215,6 +221,7 @@ flat = true
 [node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Novel" unique_id=1778311967]
 layout_mode = 2
 size_flags_vertical = 3
+scroll_deadzone = 12
 
 [node name="body" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer" unique_id=125227246]
 layout_mode = 2
@@ -223,15 +230,23 @@ size_flags_vertical = 3
 
 [node name="hero" type="HBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=1073234762]
 layout_mode = 2
+theme_override_constants/separation = 14
 
-[node name="NovelCover" type="TextureRect" parent="MarginContainer/Novel/ScrollContainer/body/hero" unique_id=969419040]
+[node name="CoverClip" type="PanelContainer" parent="MarginContainer/Novel/ScrollContainer/body/hero" unique_id=1073234763]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 200)
+clip_children = 1
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="NovelCover" type="TextureRect" parent="MarginContainer/Novel/ScrollContainer/body/hero/CoverClip" unique_id=969419040]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 170)
 layout_mode = 2
 mouse_filter = 0
 mouse_default_cursor_shape = 2
 texture = ExtResource("5_wq1qs")
 expand_mode = 1
+stretch_mode = 6
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Novel/ScrollContainer/body/hero" unique_id=689769970]
 layout_mode = 2
@@ -310,6 +325,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Chapters"
 
+[node name="SelectToggleButton" type="Button" parent="MarginContainer/Novel/ScrollContainer/body/HBoxContainer" unique_id=553896419]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+tooltip_text = "Select chapters"
+focus_mode = 0
+icon = ExtResource("12_select")
+flat = true
+icon_alignment = 1
+
 [node name="filterbutton" type="MenuButton" parent="MarginContainer/Novel/ScrollContainer/body/HBoxContainer" unique_id=553896420]
 unique_name_in_owner = true
 material = SubResource("CanvasItemMaterial_8ub0v")
@@ -322,16 +347,6 @@ popup/item_1/text = "Only downloaded"
 popup/item_1/id = 1
 popup/item_2/text = "Unread"
 popup/item_2/id = 2
-
-[node name="currently_reading" type="Button" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=601197481]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-theme_override_styles/normal = SubResource("StyleBoxFlat_rhcgk")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_wraff")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rowyq")
-text = "Currently reading Chapter 0"
-clip_text = true
 
 [node name="MarginContainer" type="PanelContainer" parent="MarginContainer/Novel/ScrollContainer/body" unique_id=2048442949]
 layout_mode = 2
@@ -355,25 +370,111 @@ icon = ExtResource("5_5twmx")
 alignment = 0
 icon_alignment = 2
 
-[node name="Control" type="Control" parent="MarginContainer/Novel" unique_id=1929095507]
-layout_mode = 2
-
-[node name="play" type="Button" parent="MarginContainer/Novel/Control" unique_id=902273282]
-custom_minimum_size = Vector2(60, 60)
+[node name="currently_reading" type="Button" parent="." unique_id=601197481]
+unique_name_in_owner = true
+z_index = 15
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -41.0
-offset_top = -31.0
+offset_left = -18.0
+offset_top = -64.0
+offset_right = -18.0
+offset_bottom = -18.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 30
-theme_override_styles/normal = SubResource("StyleBoxFlat_5twmx")
-icon = ExtResource("6_3oiyq")
-expand_icon = true
+focus_mode = 0
+theme_override_constants/h_separation = 6
+text = "Ch. 1"
+icon = ExtResource("17_play")
+icon_alignment = 0
+
+[node name="SelectBar" type="PanelContainer" parent="." unique_id=601197482]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -76.0
+offset_right = -18.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Row" type="HBoxContainer" parent="SelectBar" unique_id=601197483]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="SelectCountLabel" type="Label" parent="SelectBar/Row" unique_id=601197484]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0"
+horizontal_alignment = 1
+
+[node name="SelectAllBtn" type="Button" parent="SelectBar/Row" unique_id=601197485]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Select all / clear"
+focus_mode = 0
+icon = ExtResource("12_select")
+flat = true
+icon_alignment = 1
+
+[node name="MarkReadBtn" type="Button" parent="SelectBar/Row" unique_id=601197486]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Mark selected as read"
+focus_mode = 0
+icon = ExtResource("13_read")
+flat = true
+icon_alignment = 1
+
+[node name="MarkUnreadBtn" type="Button" parent="SelectBar/Row" unique_id=601197487]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Mark selected as unread"
+focus_mode = 0
+icon = ExtResource("14_unread")
+flat = true
+icon_alignment = 1
+
+[node name="BulkDownloadBtn" type="Button" parent="SelectBar/Row" unique_id=601197488]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Download selected"
+focus_mode = 0
+icon = ExtResource("15_dl")
+flat = true
+icon_alignment = 1
+
+[node name="ExitSelectBtn" type="Button" parent="SelectBar/Row" unique_id=601197489]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Exit selection"
+focus_mode = 0
+icon = ExtResource("16_close")
+flat = true
+icon_alignment = 1
 
 [node name="customdownloadpopuup" type="PopupPanel" parent="." unique_id=983057698]
 unique_name_in_owner = true
@@ -484,9 +585,14 @@ expand_mode = 1
 stretch_mode = 5
 
 [connection signal="pressed" from="MarginContainer/Novel/title/updatetoggle" to="." method="_on_updatetoggle_pressed"]
-[connection signal="gui_input" from="MarginContainer/Novel/ScrollContainer/body/hero/NovelCover" to="." method="_on_novel_cover_gui_input"]
+[connection signal="gui_input" from="MarginContainer/Novel/ScrollContainer/body/hero/CoverClip/NovelCover" to="." method="_on_novel_cover_gui_input"]
 [connection signal="toggled" from="MarginContainer/Novel/ScrollContainer/body/VBoxContainer/ExpandButton" to="." method="_on_expand_button_toggled"]
-[connection signal="pressed" from="MarginContainer/Novel/ScrollContainer/body/currently_reading" to="." method="_on_play_pressed"]
-[connection signal="pressed" from="MarginContainer/Novel/Control/play" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="MarginContainer/Novel/ScrollContainer/body/HBoxContainer/SelectToggleButton" to="." method="_toggle_select_mode"]
+[connection signal="pressed" from="currently_reading" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="SelectBar/Row/SelectAllBtn" to="." method="_on_select_all_pressed"]
+[connection signal="pressed" from="SelectBar/Row/MarkReadBtn" to="." method="_on_bulk_mark_read" binds= [true]]
+[connection signal="pressed" from="SelectBar/Row/MarkUnreadBtn" to="." method="_on_bulk_mark_read" binds= [false]]
+[connection signal="pressed" from="SelectBar/Row/BulkDownloadBtn" to="." method="_on_bulk_download_pressed"]
+[connection signal="pressed" from="SelectBar/Row/ExitSelectBtn" to="." method="_exit_select_mode"]
 [connection signal="pressed" from="customdownloadpopuup/Control/VBoxContainer/download" to="." method="_on_download_pressed"]
 [connection signal="pressed" from="CoverFullView/Backdrop" to="." method="_on_cover_full_view_close_pressed"]

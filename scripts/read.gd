@@ -32,6 +32,7 @@ var _last_user_scroll_ms: int = 0
 var _scroll_tween: Tween
 var _highlighted_verse_index: int = -1
 var _reader_skeleton: SkeletonLoader = null
+var _current_chapter_marked_read: bool = false
 
 const ICON_BACK = preload("res://assets/svg/luxury/back_chevron.svg")
 const ICON_SLIDERS = preload("res://assets/svg/luxury/sliders_thin.svg")
@@ -245,9 +246,9 @@ func load_novel():
 		nextbutton.disabled = false if pos < chapter_list.size() - 1 else true
 		prevbutton.disabled = false if pos > 0 else true
 		var current_novel_data: NovelData = Globals.get_novel_data_any(Globals.selected_novel)
+		_current_chapter_marked_read = (current_novel_data != null and current_novel_data.is_chapter_read(Globals.selected_chapter))
 		if current_novel_data:
 			current_novel_data.current_chapter = Globals.selected_chapter
-			current_novel_data.mark_chapter_read(Globals.selected_chapter)
 			Globals.novel_data.record_history(
 				Globals.selected_novel,
 				current_novel_data.name,
@@ -339,7 +340,31 @@ func remove_filler(text: String) -> String:
 	#text = text.replace("__", "")
 	return text
 
+func _mark_current_chapter_read() -> void:
+	if _current_chapter_marked_read or Globals.selected_novel.is_empty():
+		return
+	var nd: NovelData = Globals.get_novel_data_any(Globals.selected_novel)
+	if nd:
+		nd.mark_chapter_read(Globals.selected_chapter)
+		Globals.save_info()
+		_current_chapter_marked_read = true
+
+func _check_scroll_read_completion() -> void:
+	if _current_chapter_marked_read or reader_scroll == null or tts_chunks.is_empty():
+		return
+	var vbar := reader_scroll.get_v_scroll_bar()
+	if vbar == null:
+		return
+	var max_scroll: float = vbar.max_value - vbar.page
+	if max_scroll <= 16.0:
+		# Very short chapter that fits on a single screen: wait for explicit Next or TTS end
+		return
+	var ratio: float = float(reader_scroll.scroll_vertical) / max_scroll
+	if ratio >= 0.95:
+		_mark_current_chapter_read()
+
 func _on_nextbutton_pressed() -> void:
+	_mark_current_chapter_read()
 	stopped_pressed = true
 	next()
 
@@ -357,6 +382,8 @@ func _on_change_chapter(new_chapter):
 
 func _on_verse_changed(new_verse):
 	update_verse(new_verse, true)
+	if not tts_chunks.is_empty() and new_verse >= tts_chunks.size() - 1:
+		_mark_current_chapter_read()
 
 func _on_prevbutton_pressed() -> void:
 	stopped_pressed = true
@@ -410,6 +437,7 @@ func _mark_user_scrolling() -> void:
 	_last_user_scroll_ms = Time.get_ticks_msec()
 	if _scroll_tween:
 		_scroll_tween.kill()
+	call_deferred("_check_scroll_read_completion")
 
 func update_verse(index: int, value: bool = false, force_scroll: bool = false):
 	if index < 0 or index >= chapbody.get_child_count():

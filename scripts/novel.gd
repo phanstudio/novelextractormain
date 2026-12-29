@@ -12,6 +12,7 @@ extends Page
 @onready var expand_button: Button = %ExpandButton
 @onready var novel_desc: Label = %NovelDesc
 @onready var novel_cover: TextureRect = %NovelCover
+@onready var cover_clip: PanelContainer = %CoverClip
 @onready var cover_full_view: Control = %CoverFullView
 @onready var cover_full_image: TextureRect = %CoverFullImage
 @onready var novel_author: Label = %NovelAuthor
@@ -21,6 +22,14 @@ extends Page
 @onready var downloadbutton: MenuButton = %downloadbutton
 @onready var customdownloadpopuup: PopupPanel = %customdownloadpopuup
 @onready var update_request: HTTPRequest = %updateRequest
+@onready var _select_toggle_btn: Button = %SelectToggleButton
+@onready var _select_bar: PanelContainer = %SelectBar
+@onready var _select_count_label: Label = %SelectCountLabel
+@onready var _select_all_btn: Button = %SelectAllBtn
+@onready var _mark_read_btn: Button = %MarkReadBtn
+@onready var _mark_unread_btn: Button = %MarkUnreadBtn
+@onready var _bulk_download_btn: Button = %BulkDownloadBtn
+@onready var _exit_select_btn: Button = %ExitSelectBtn
 
 @export var not_main: bool = false
 
@@ -28,15 +37,15 @@ var download_queue: Array[int] = []
 var download_list: Array = []
 var current_novel: String
 var request_handeled: bool = false
+var _status_raw: String = ""
 
 # Tachiyomi Multi-Select state
 var _select_mode: bool = false
 var _selected_chapters: Dictionary = {} # int -> true
 var _last_selected_chapter: int = -1
 var _cover_opened_ms: int = 0
-var _select_toggle_btn: Button = null
-var _select_bar: PanelContainer = null
-var _select_count_label: Label = null
+
+const CHAPTER_ROW_SCENE = preload("res://scene/custom_components/chapter_row.tscn")
 
 const ICON_DOWNLOAD = preload("res://assets/svg/luxury/download_thin.svg")
 const ICON_CHECK_SINGLE = preload("res://assets/svg/luxury/check_single.svg")
@@ -58,7 +67,6 @@ func _ready() -> void:
 	super._ready()
 	http_request.request_completed.connect(_on_HTTPRequest_request_completed)
 	update_request.request_completed.connect(process_update_request)
-	_setup_select_ui()
 	_apply_theme()
 	if Globals and Globals.has_signal("theme_changed"):
 		Globals.theme_changed.connect(_on_theme_changed)
@@ -104,24 +112,8 @@ func _apply_theme() -> void:
 		ch_sb.content_margin_bottom = 76.0
 		(body.get_parent() as PanelContainer).add_theme_stylebox_override("panel", ch_sb)
 
-	# Prominent Tachiyomi cover size (118x170) inside 9px rounded clip container + hero spacing
-	if novel_cover:
-		novel_cover.custom_minimum_size = Vector2(118, 170)
-		novel_cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		if novel_cover.get_parent() is HBoxContainer:
-			var hero := novel_cover.get_parent() as HBoxContainer
-			hero.add_theme_constant_override("separation", 14)
-			var cover_idx: int = novel_cover.get_index()
-			var clip_panel := PanelContainer.new()
-			clip_panel.name = "CoverClip"
-			clip_panel.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-			clip_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			clip_panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 9, 0.0, 0.0))
-			hero.add_child(clip_panel)
-			hero.move_child(clip_panel, cover_idx)
-			novel_cover.reparent(clip_panel, false)
-		elif novel_cover.get_parent() is PanelContainer:
-			(novel_cover.get_parent() as PanelContainer).add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 9, 0.0, 0.0))
+	if cover_clip:
+		cover_clip.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 9, 0.0, 0.0))
 
 	# Compact left-aligned Tachiyomi action row (remove wasted spacer)
 	if save_button and save_button.get_parent() is HBoxContainer:
@@ -171,39 +163,17 @@ func _apply_theme() -> void:
 	if expand_button:
 		AppTheme.style_ghost_icon_button(expand_button, false)
 
-	# Hide legacy red bottom-right play button so only our clean "Ch. X" FAB is shown
-	var legacy_play := get_node_or_null("MarginContainer/Novel/Control/play")
-	if legacy_play:
-		legacy_play.visible = false
-	var legacy_play_wrap := get_node_or_null("MarginContainer/Novel/Control")
-	if legacy_play_wrap:
-		legacy_play_wrap.visible = false
-
-	# Anchor currently_reading as an auto-sizing Tachiyomi bottom-right floating FAB ("▶ Ch. 1096")
+	# Auto-sizing Tachiyomi bottom-right floating FAB ("▶ Ch. 2" -> compact, "▶ Ch. 1096" -> grows)
 	if currently_reading:
-		if currently_reading.get_parent() != self:
-			currently_reading.reparent(self, false)
 		currently_reading.clip_text = false
-		currently_reading.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		currently_reading.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		currently_reading.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		currently_reading.offset_left = -18.0
-		currently_reading.offset_top = -64.0
-		currently_reading.offset_right = -18.0
-		currently_reading.offset_bottom = -18.0
-		currently_reading.size = Vector2.ZERO
-		currently_reading.z_index = 15
-		currently_reading.custom_minimum_size = Vector2(96, 46)
-		currently_reading.icon = ICON_PLAY
-		currently_reading.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		currently_reading.add_theme_constant_override("h_separation", 6)
-		var fab_sb := AppTheme.make_flat(p["accent"], 22, 16.0, 10.0)
+		currently_reading.custom_minimum_size = Vector2(0, 46)
+		var fab_sb := AppTheme.make_flat(p["accent"], 23, 18.0, 10.0)
 		fab_sb.shadow_color = Color(0, 0, 0, 0.35)
 		fab_sb.shadow_size = 10
 		fab_sb.shadow_offset = Vector2(0, 4)
 		currently_reading.add_theme_stylebox_override("normal", fab_sb)
-		currently_reading.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 22, 16.0, 10.0))
-		currently_reading.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 22, 16.0, 10.0))
+		currently_reading.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 23, 18.0, 10.0))
+		currently_reading.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 23, 18.0, 10.0))
 		currently_reading.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		currently_reading.add_theme_color_override("font_color", p["accent_fg"])
 		currently_reading.add_theme_color_override("font_hover_color", p["accent_fg"])
@@ -212,11 +182,17 @@ func _apply_theme() -> void:
 		currently_reading.add_theme_color_override("icon_hover_color", p["accent_fg"])
 		currently_reading.add_theme_color_override("icon_pressed_color", p["accent_fg"])
 		currently_reading.visible = not _select_mode
+		currently_reading.reset_size()
 
 	if _select_toggle_btn:
 		AppTheme.style_ghost_icon_button(_select_toggle_btn, _select_mode)
 	if _select_bar:
 		AppTheme.apply_glassmorphic(_select_bar, 24.0, 12.0, 8.0)
+	for sb in [_select_all_btn, _mark_read_btn, _mark_unread_btn, _exit_select_btn]:
+		if sb:
+			AppTheme.style_ghost_icon_button(sb, false)
+	if _bulk_download_btn:
+		AppTheme.style_ghost_icon_button(_bulk_download_btn, true)
 	if body:
 		body.add_theme_constant_override("separation", 2)
 	_update_save_button_visual(Globals.novel_data.novels.has(current_novel))
@@ -230,64 +206,6 @@ func _update_save_button_visual(in_lib: bool) -> void:
 	save_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	save_button.custom_minimum_size = Vector2(40, 40)
 	AppTheme.style_ghost_icon_button(save_button, in_lib)
-
-func _setup_select_ui() -> void:
-	# Icon-only Select button beside the filter button in the Chapters header row
-	if filterbutton and filterbutton.get_parent() and _select_toggle_btn == null:
-		_select_toggle_btn = Button.new()
-		_select_toggle_btn.text = ""
-		_select_toggle_btn.icon = ICON_SELECT
-		_select_toggle_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_select_toggle_btn.tooltip_text = "Select chapters"
-		_select_toggle_btn.focus_mode = Control.FOCUS_NONE
-		_select_toggle_btn.custom_minimum_size = Vector2(40, 40)
-		_select_toggle_btn.pressed.connect(_toggle_select_mode)
-		filterbutton.get_parent().add_child(_select_toggle_btn)
-		filterbutton.get_parent().move_child(_select_toggle_btn, filterbutton.get_index())
-
-	# Floating Tachiyomi Multi-Select Action Bar at bottom (icons instead of text labels!)
-	if _select_bar == null:
-		_select_bar = PanelContainer.new()
-		_select_bar.visible = false
-		_select_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		_select_bar.offset_left = 18.0
-		_select_bar.offset_right = -18.0
-		_select_bar.offset_top = -76.0
-		_select_bar.offset_bottom = -14.0
-		_select_bar.z_index = 20
-
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		_select_bar.add_child(row)
-
-		_select_count_label = Label.new()
-		_select_count_label.text = "0"
-		_select_count_label.custom_minimum_size = Vector2(30, 0)
-		_select_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_select_count_label.add_theme_font_size_override("font_size", 13)
-		row.add_child(_select_count_label)
-
-		var actions := [
-			{"icon": ICON_SELECT, "tip": "Select all / clear", "cb": _on_select_all_pressed, "accent": false},
-			{"icon": ICON_CHECK_DOUBLE, "tip": "Mark selected as read", "cb": _on_bulk_mark_read.bind(true), "accent": false},
-			{"icon": ICON_UNREAD, "tip": "Mark selected as unread", "cb": _on_bulk_mark_read.bind(false), "accent": false},
-			{"icon": ICON_DOWNLOAD, "tip": "Download selected", "cb": _on_bulk_download_pressed, "accent": true},
-			{"icon": ICON_CLOSE, "tip": "Exit selection", "cb": _exit_select_mode, "accent": false},
-		]
-		for act in actions:
-			var b := Button.new()
-			b.icon = act["icon"]
-			b.tooltip_text = str(act["tip"])
-			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.focus_mode = Control.FOCUS_NONE
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(42, 42)
-			AppTheme.style_ghost_icon_button(b, bool(act["accent"]))
-			b.pressed.connect(act["cb"])
-			row.add_child(b)
-
-		add_child(_select_bar)
 
 func _toggle_select_mode() -> void:
 	if _select_mode:
@@ -346,6 +264,7 @@ func _on_bulk_mark_read(mark_read: bool) -> void:
 		Globals.save_info()
 	_update_chapters_header(body.get_child_count())
 	_update_next_chapter_cta()
+	_refresh_status_and_progress()
 	_exit_select_mode()
 
 func _on_bulk_download_pressed() -> void:
@@ -391,6 +310,7 @@ func generate_content(nov_path: String, nov_name: String, chap_num: int, nov_des
 	for i in chap_num:
 		create_chapters(i)
 	_update_next_chapter_cta()
+	_refresh_status_and_progress()
 
 func _update_next_chapter_cta() -> void:
 	if currently_reading == null:
@@ -401,6 +321,22 @@ func _update_next_chapter_cta() -> void:
 	elif novel_data:
 		next_ch = novel_data.get_next_chapter_num()
 	currently_reading.text = "Ch. %d" % next_ch
+	currently_reading.reset_size()
+	currently_reading.offset_right = -18.0
+	currently_reading.offset_bottom = -18.0
+	currently_reading.offset_left = -18.0 - currently_reading.size.x
+	currently_reading.offset_top = -18.0 - currently_reading.size.y
+
+func _refresh_status_and_progress() -> void:
+	if novel_status == null:
+		return
+	var nd: NovelData = Globals.novel_data.novels[current_novel] if Globals.novel_data.novels.has(current_novel) else novel_data
+	var pct: int = nd.get_read_percentage() if nd else 0
+	var base_status: String = _status_raw if not _status_raw.is_empty() else (nd.status if nd else "")
+	if base_status.is_empty():
+		novel_status.text = "%d%% cleared" % pct
+	else:
+		novel_status.text = "%s · %d%% cleared" % [base_status, pct]
 
 func _update_chapters_header(chap_num: int) -> void:
 	if not chapters:
@@ -435,7 +371,8 @@ func set_author_and_status(author: String = "", status: String = "") -> void:
 	if author:
 		novel_author.text = author
 	if status:
-		novel_status.text = status
+		_status_raw = status
+	_refresh_status_and_progress()
 
 func genrate_from_novel_url(novel_url) -> void:
 	novel_data = Globals.novel_data.novels[novel_url]
@@ -470,53 +407,18 @@ func _refresh_all_chapter_buttons() -> void:
 			_apply_chapter_button_style(btn, ch, ch in download_list)
 
 func _apply_chapter_button_style(button: Button, chap_num: int, is_downloaded: bool) -> void:
-	var p := AppTheme.get_palette()
 	var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
 	var is_selected: bool = _select_mode and _selected_chapters.has(chap_num)
-
-	button.text = "Chapter %d" % chap_num
-	button.add_theme_font_size_override("font_size", 14)
-
-	# Icons: double check = read, single check = downloaded, download arrow = not downloaded
-	if is_read:
-		button.icon = ICON_CHECK_DOUBLE
-	elif is_downloaded:
-		button.icon = ICON_CHECK_SINGLE
-	else:
-		button.icon = ICON_DOWNLOAD
-
-	# Clean flat row with NO dividing lines
-	var row_normal: StyleBox = AppTheme.make_flat(p["accent_soft"], 10, 12.0, 10.0) if is_selected else AppTheme.make_flat(Color(0, 0, 0, 0), 10, 12.0, 10.0)
-	var row_hover := AppTheme.make_flat(p["surface"], 10, 12.0, 10.0)
-	var row_pressed := AppTheme.make_flat(p["accent_soft"], 10, 12.0, 10.0)
-	button.add_theme_stylebox_override("normal", row_normal)
-	button.add_theme_stylebox_override("hover", row_hover)
-	button.add_theme_stylebox_override("pressed", row_pressed)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-	var text_col: Color = p["faint"] if is_read else p["fg"]
-	var icon_col: Color = p["faint"] if is_read else (p["accent"] if is_downloaded else p["muted"])
-	button.add_theme_color_override("font_color", text_col)
-	button.add_theme_color_override("font_hover_color", p["fg"])
-	button.add_theme_color_override("font_pressed_color", p["accent"])
-	button.add_theme_color_override("icon_normal_color", icon_col)
-	button.add_theme_color_override("icon_hover_color", p["fg"])
-	button.add_theme_color_override("icon_pressed_color", p["accent"])
-	button.modulate = Color.WHITE
-	button.disabled = false
+	if button is ChapterRow:
+		(button as ChapterRow).setup(chap_num, is_read, is_downloaded, is_selected)
 
 func create_chapters(key) -> void:
 	var chap_num: int = key + 1
-	var button := PassthroughButton.new()
-	button.custom_minimum_size.y = 46
-	button.focus_mode = Control.FOCUS_NONE
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	button.mouse_filter = Control.MOUSE_FILTER_PASS
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.pressed.connect(func(): _on_chapter_clicked(chap_num))
-	button.long_pressed.connect(func(): _on_chapter_long_pressed(chap_num))
-	_apply_chapter_button_style(button, chap_num, chap_num in download_list)
-	body.add_child(button)
+	var row := CHAPTER_ROW_SCENE.instantiate() as ChapterRow
+	row.pressed.connect(func(): _on_chapter_clicked(chap_num))
+	row.long_pressed.connect(func(): _on_chapter_long_pressed(chap_num))
+	row.setup(chap_num, novel_data != null and novel_data.is_chapter_read(chap_num), chap_num in download_list, _select_mode and _selected_chapters.has(chap_num))
+	body.add_child(row)
 
 func _on_chapter_long_pressed(chap_num: int) -> void:
 	if not _select_mode:
@@ -562,13 +464,11 @@ func _on_chapter_clicked(chap_num: int) -> void:
 			var btn := body.get_child(idx) as Button
 			if btn:
 				_apply_chapter_button_style(btn, chap_num, chap_num in download_list)
-		if _selected_chapters.is_empty():
-			_exit_select_mode()
 		return
 	_open_chapter(chap_num)
 
 func _open_chapter(chap_num: int) -> void:
-	if current_novel.is_empty():
+	if _select_mode or current_novel.is_empty():
 		return
 	if not Globals.novel_data.novels.has(current_novel) and novel_data != null:
 		Globals.temp_novel_meta[current_novel] = novel_data
