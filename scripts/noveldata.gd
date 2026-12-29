@@ -13,16 +13,35 @@ class_name NovelData
 @export var last_update_time: float = 0.0 # change as appropriate
 @export var last_update_amount: int = 0
 @export var read_list: Array[int] = []
+@export var chapter_progress: Dictionary = {} # int chapter_num -> int percent (1..94)
 # add from where later # website
 
 func mark_chapter_read(chapter_num: int) -> void:
 	if chapter_num > 0 and chapter_num not in read_list:
 		read_list.append(chapter_num)
+	chapter_progress.erase(chapter_num)
 
 func mark_chapter_unread(chapter_num: int) -> void:
 	var idx: int = read_list.find(chapter_num)
 	if idx >= 0:
 		read_list.remove_at(idx)
+	chapter_progress.erase(chapter_num)
+
+func set_chapter_progress(chapter_num: int, pct: int) -> void:
+	if chapter_num <= 0:
+		return
+	var clamped: int = clampi(pct, 0, 100)
+	if clamped >= 95:
+		mark_chapter_read(chapter_num)
+	elif clamped <= 0:
+		chapter_progress.erase(chapter_num)
+	elif not is_chapter_read(chapter_num):
+		chapter_progress[chapter_num] = clamped
+
+func get_chapter_progress(chapter_num: int) -> int:
+	if chapter_num <= 0 or is_chapter_read(chapter_num):
+		return 0
+	return clampi(int(chapter_progress.get(chapter_num, 0)), 0, 94)
 
 func is_chapter_read(chapter_num: int) -> bool:
 	return chapter_num in read_list

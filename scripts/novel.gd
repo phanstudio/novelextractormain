@@ -342,12 +342,8 @@ func _refresh_status_and_progress() -> void:
 	if novel_status == null:
 		return
 	var nd: NovelData = Globals.novel_data.novels[current_novel] if Globals.novel_data.novels.has(current_novel) else novel_data
-	var pct: int = nd.get_read_percentage() if nd else 0
 	var base_status: String = _status_raw if not _status_raw.is_empty() else (nd.status if nd else "")
-	if base_status.is_empty():
-		novel_status.text = "%d%% cleared" % pct
-	else:
-		novel_status.text = "%s · %d%% cleared" % [base_status, pct]
+	novel_status.text = base_status
 
 func _update_chapters_header(chap_num: int) -> void:
 	if not chapters:
@@ -420,15 +416,17 @@ func _refresh_all_chapter_buttons() -> void:
 func _apply_chapter_button_style(button: Button, chap_num: int, is_downloaded: bool) -> void:
 	var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
 	var is_selected: bool = _select_mode and _selected_chapters.has(chap_num)
+	var prog_pct: int = novel_data.get_chapter_progress(chap_num) if novel_data else 0
 	if button is ChapterRow:
-		(button as ChapterRow).setup(chap_num, is_read, is_downloaded, is_selected)
+		(button as ChapterRow).setup(chap_num, is_read, is_downloaded, is_selected, prog_pct)
 
 func create_chapters(key) -> void:
 	var chap_num: int = key + 1
 	var row := CHAPTER_ROW_SCENE.instantiate() as ChapterRow
 	row.pressed.connect(func(): _on_chapter_clicked(chap_num))
 	row.long_pressed.connect(func(): _on_chapter_long_pressed(chap_num))
-	row.setup(chap_num, novel_data != null and novel_data.is_chapter_read(chap_num), chap_num in download_list, _select_mode and _selected_chapters.has(chap_num))
+	var prog_pct: int = novel_data.get_chapter_progress(chap_num) if novel_data else 0
+	row.setup(chap_num, novel_data != null and novel_data.is_chapter_read(chap_num), chap_num in download_list, _select_mode and _selected_chapters.has(chap_num), prog_pct)
 	body.add_child(row)
 
 func _on_chapter_long_pressed(chap_num: int) -> void:
