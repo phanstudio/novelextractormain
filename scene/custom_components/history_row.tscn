@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scene/custom_components/scripts/history_row.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/svg/luxury/close_thin.svg" id="2_close"]
+
+[node name="HistoryRow" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 68)
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 12
+script = ExtResource("1_script")
+
+[node name="CoverFrame" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+clip_children = 1
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="CoverRect" type="TextureRect" parent="CoverFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 62)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="InfoVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+text = "Novel Title"
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="DetailLabel" type="Label" parent="InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Ch. 1 · 12:00"
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="ChapBtn" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(58, 34)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_filter = 1
+theme_override_font_sizes/font_size = 12
+text = "Ch. 1"
+
+[node name="RemoveBtn" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Remove from history"
+focus_mode = 0
+mouse_filter = 1
+icon = ExtResource("2_close")
+flat = true
+icon_alignment = 1
+
+[connection signal="pressed" from="ChapBtn" to="." method="_on_chap_btn_pressed"]
+[connection signal="pressed" from="RemoveBtn" to="." method="_on_remove_btn_pressed"]

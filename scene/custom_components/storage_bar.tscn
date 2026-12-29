@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scene/custom_components/scripts/storage_bar.gd" id="1_script"]
+
+[node name="StorageBar" type="VBoxContainer"]
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+
+[node name="TopRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TotalLabel" type="Label" parent="TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "0 B"
+
+[node name="UsedLabel" type="Label" parent="TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "  used"
+
+[node name="BarClip" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+clip_children = 2
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="SegHBox" type="HBoxContainer" parent="BarClip"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="SegDl" type="ColorRect" parent="BarClip/SegHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="SegTemp" type="ColorRect" parent="BarClip/SegHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="SegBk" type="ColorRect" parent="BarClip/SegHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="LegendRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="DlCell" type="VBoxContainer" parent="LegendRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Hdr" type="HBoxContainer" parent="LegendRow/DlCell"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="DotDl" type="Panel" parent="LegendRow/DlCell/Hdr"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(8, 8)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="LblDlName" type="Label" parent="LegendRow/DlCell/Hdr"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+text = "Chapters"
+
+[node name="LblDlSize" type="Label" parent="LegendRow/DlCell"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "0 B"
+
+[node name="TempCell" type="VBoxContainer" parent="LegendRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Hdr" type="HBoxContainer" parent="LegendRow/TempCell"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="DotTemp" type="Panel" parent="LegendRow/TempCell/Hdr"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(8, 8)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="LblTempName" type="Label" parent="LegendRow/TempCell/Hdr"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+text = "Temp"
+
+[node name="LblTempSize" type="Label" parent="LegendRow/TempCell"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "0 B"
+
+[node name="BkCell" type="VBoxContainer" parent="LegendRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Hdr" type="HBoxContainer" parent="LegendRow/BkCell"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="DotBk" type="Panel" parent="LegendRow/BkCell/Hdr"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(8, 8)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="LblBkName" type="Label" parent="LegendRow/BkCell/Hdr"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+text = "Backups"
+
+[node name="LblBkSize" type="Label" parent="LegendRow/BkCell"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "0 B"

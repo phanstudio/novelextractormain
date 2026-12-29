@@ -9,8 +9,7 @@ extends Page
 @onready var confirm_clear_dialog: ConfirmationDialog = %ConfirmClearDialog
 @onready var status_label: Label = %HistoryStatusLabel
 
-const REMOVE_ICON = preload("res://assets/svg/luxury/close_thin.svg")
-const FALLBACK_COVER = preload("res://assets/svg/Leonardo_Phoenix_10_Create_an_eyecatching_splash_loading_scree_3.jpg")
+const HISTORY_ROW_SCENE = preload("res://scene/custom_components/history_row.tscn")
 
 var search_query: String = ""
 
@@ -85,80 +84,13 @@ func _build_group_header(label_text: String) -> Control:
 	return m
 
 func _build_history_row(novel_key: String, novel_name: String, chapter: int, ts: int) -> Control:
-	var p := AppTheme.get_palette()
-	var hbox := HBoxContainer.new()
-	hbox.custom_minimum_size = Vector2(0, 68)
-	hbox.add_theme_constant_override("separation", 12)
-
-	var cover_frame := PanelContainer.new()
-	cover_frame.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	cover_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cover_frame.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface"], 7, 0.0, 0.0))
-	hbox.add_child(cover_frame)
-
-	var cover := TextureRect.new()
-	cover.custom_minimum_size = Vector2(44, 62)
-	cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var tex: Texture2D = null
-	if Globals.novel_data.novels.has(novel_key):
-		tex = Globals.novel_data.load_image(Globals.novel_data.novels[novel_key])
-	cover.texture = tex if tex != null else FALLBACK_COVER
-	cover_frame.add_child(cover)
-
-	var info_vbox := VBoxContainer.new()
-	info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	info_vbox.add_theme_constant_override("separation", 3)
-	hbox.add_child(info_vbox)
-
-	var title_lbl := Label.new()
-	title_lbl.text = novel_name
-	title_lbl.add_theme_font_override("font", AppTheme.get_editorial_font())
-	title_lbl.add_theme_font_size_override("font_size", 15)
-	title_lbl.add_theme_color_override("font_color", p["fg"])
-	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title_lbl.clip_text = true
-	info_vbox.add_child(title_lbl)
-
-	var detail_lbl := Label.new()
+	var row := HISTORY_ROW_SCENE.instantiate() as HistoryRow
 	var in_library: bool = Globals.novel_data.novels.has(novel_key)
-	var suffix: String = "" if in_library else " · Not in library"
-	detail_lbl.text = "Ch. %d · %s%s" % [chapter, _format_time_only(ts), suffix]
-	detail_lbl.add_theme_font_size_override("font_size", 12)
-	detail_lbl.add_theme_color_override("font_color", p["muted"])
-	detail_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	detail_lbl.clip_text = true
-	info_vbox.add_child(detail_lbl)
-
-	var chap_btn := Button.new()
-	chap_btn.text = "Ch. %d" % max(1, chapter)
-	chap_btn.focus_mode = Control.FOCUS_NONE
-	chap_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chap_btn.custom_minimum_size = Vector2(58, 34)
-	chap_btn.add_theme_font_size_override("font_size", 12)
-	chap_btn.add_theme_stylebox_override("normal", AppTheme.make_flat(p["accent_soft"], 16, 10.0, 5.0))
-	chap_btn.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"], 16, 10.0, 5.0))
-	chap_btn.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"], 16, 10.0, 5.0))
-	chap_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	chap_btn.add_theme_color_override("font_color", p["accent"])
-	chap_btn.add_theme_color_override("font_hover_color", p["accent_fg"])
-	chap_btn.add_theme_color_override("font_pressed_color", p["accent_fg"])
-	chap_btn.disabled = not in_library
-	chap_btn.pressed.connect(_on_resume_pressed.bind(novel_key, chapter))
-	hbox.add_child(chap_btn)
-
-	var remove_btn := Button.new()
-	remove_btn.icon = REMOVE_ICON
-	remove_btn.focus_mode = Control.FOCUS_NONE
-	remove_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	remove_btn.custom_minimum_size = Vector2(34, 34)
-	remove_btn.tooltip_text = "Remove from history"
-	AppTheme.style_ghost_icon_button(remove_btn, false)
-	remove_btn.pressed.connect(_on_remove_entry_pressed.bind(novel_key))
-	hbox.add_child(remove_btn)
-
-	return hbox
+	var cover_tex: Texture2D = Globals.novel_data.load_image(Globals.novel_data.novels[novel_key]) if in_library else null
+	row.setup(novel_key, novel_name, chapter, _format_time_only(ts), in_library, cover_tex)
+	row.resume_pressed.connect(_on_resume_pressed)
+	row.remove_pressed.connect(_on_remove_entry_pressed)
+	return row
 
 func _date_group(ts: int) -> String:
 	if ts <= 0:

@@ -43,8 +43,10 @@ const THEME_ORDER: Array[String] = ["dusk", "midnight", "parchment", "oled"]
 const FONT_ORDER: Array[String] = ["lora", "garamond", "inter"]
 const LAYOUT_KEYS: Array[String] = ["auto", "2col", "3col", "centered"]
 const LAYOUT_LABELS: Array[String] = ["Auto Fill", "2 Columns", "3 Columns", "Centered"]
-const ICON_TRASH = preload("res://assets/svg/luxury/trash_thin.svg")
-const ICON_RESTORE = preload("res://assets/svg/luxury/restore_thin.svg")
+const BACKUP_ROW_SCENE = preload("res://scene/custom_components/backup_row.tscn")
+const STORAGE_ROW_SCENE = preload("res://scene/custom_components/storage_row.tscn")
+const STORAGE_BAR_SCENE = preload("res://scene/custom_components/storage_bar.tscn")
+const TOAST_BANNER_SCENE = preload("res://scene/custom_components/toast_banner.tscn")
 
 var _voice_ids: PackedStringArray = PackedStringArray()
 var _export_as_zip: bool = true
@@ -60,11 +62,8 @@ var _read_aloud_toggle: CheckButton = null
 var _library_layout_option: OptionButton = null
 var _export_include_chapters_toggle: CheckButton = null
 var _segmented_wrap: PanelContainer = null
-var _storage_bar_wrap: VBoxContainer = null
-var _toast_panel: PanelContainer = null
-var _toast_label: Label = null
-var _toast_bar: ProgressBar = null
-var _toast_tween: Tween = null
+var _storage_bar: StorageBar = null
+var _toast_banner: ToastBanner = null
 var _import_mode_dialog: AcceptDialog = null
 var _pending_import_path: String = ""
 
@@ -130,6 +129,7 @@ func _setup_tabbed_settings_ui() -> void:
 	if main_scroll:
 		main_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		main_scroll.clip_contents = true
+		main_scroll.scroll_deadzone = 12
 
 	# Hide redundant bottom Save footer (all settings auto-save immediately)
 	var footer := main_vbox.get_node_or_null("footer")
@@ -381,10 +381,8 @@ func _setup_tabbed_settings_ui() -> void:
 	var dt_c3 := _make_inset_card()
 	dt_page.add_child(dt_c3["card"])
 	var dt_b3: VBoxContainer = dt_c3["box"]
-	_storage_bar_wrap = VBoxContainer.new()
-	_storage_bar_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_storage_bar_wrap.add_theme_constant_override("separation", 8)
-	dt_b3.add_child(_storage_bar_wrap)
+	_storage_bar = STORAGE_BAR_SCENE.instantiate() as StorageBar
+	dt_b3.add_child(_storage_bar)
 	_move_existing(list_vbox, "StorageSummaryLabel", dt_b3)
 	if storage_summary_label:
 		storage_summary_label.visible = false
@@ -486,40 +484,10 @@ func _build_tachiyomi_theme_swatch(tid: String, pal: Dictionary) -> Button:
 	return btn
 
 func _setup_toast_ui() -> void:
-	if _toast_panel != null:
+	if _toast_banner != null:
 		return
-	_toast_panel = PanelContainer.new()
-	_toast_panel.visible = false
-	_toast_panel.z_index = 40
-	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_toast_panel.offset_left = 20.0
-	_toast_panel.offset_right = -20.0
-	_toast_panel.offset_top = -78.0
-	_toast_panel.offset_bottom = -14.0
-
-	var vbox := VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 6)
-	_toast_panel.add_child(vbox)
-
-	_toast_label = Label.new()
-	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toast_label.add_theme_font_size_override("font_size", 12)
-	vbox.add_child(_toast_label)
-
-	_toast_bar = ProgressBar.new()
-	_toast_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_bar.show_percentage = false
-	_toast_bar.custom_minimum_size = Vector2(0, 3)
-	_toast_bar.min_value = 0.0
-	_toast_bar.max_value = 100.0
-	_toast_bar.value = 100.0
-	vbox.add_child(_toast_bar)
-
-	add_child(_toast_panel)
+	_toast_banner = TOAST_BANNER_SCENE.instantiate() as ToastBanner
+	add_child(_toast_banner)
 
 func _setup_import_mode_dialog() -> void:
 	if _import_mode_dialog != null:
@@ -622,8 +590,8 @@ func _apply_theme() -> void:
 		card.add_theme_stylebox_override("hover", AppTheme.make_flat(tpal["bg"], 14, 0.0, 0.0, tpal["accent"], 2))
 		card.add_theme_stylebox_override("pressed", AppTheme.make_flat(tpal["bg"], 14, 0.0, 0.0, tpal["accent"], 2))
 		card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	if _toast_panel:
-		AppTheme.apply_glassmorphic(_toast_panel, 16.0, 14.0, 10.0)
+	if _toast_banner:
+		_toast_banner.apply_theme()
 	_style_tab_buttons()
 	if backups_list:
 		_refresh_backups_list()
@@ -747,63 +715,11 @@ func _refresh_backups_list() -> void:
 		backups_list.add_child(_build_backup_row(item))
 
 func _build_backup_row(item: Dictionary) -> Control:
-	var p := AppTheme.get_palette()
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface2"], 10, 10.0, 8.0))
-
-	var hbox := HBoxContainer.new()
-	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hbox.add_theme_constant_override("separation", 6)
-	panel.add_child(hbox)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.custom_minimum_size.x = 0
-	info.add_theme_constant_override("separation", 2)
-	hbox.add_child(info)
-
-	var name_lbl := Label.new()
-	name_lbl.text = str(item["filename"]).replace("novelextractor_", "").replace(".zip", "").replace(".json", "")
-	name_lbl.clip_text = true
-	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.add_theme_color_override("font_color", p["fg"])
-	info.add_child(name_lbl)
-
-	var meta_lbl := Label.new()
-	var kind_tag: String = "Auto" if bool(item["is_auto"]) else "Manual"
-	meta_lbl.text = "%s · %s" % [kind_tag, LibraryBackupManager.format_size(int(item["size_bytes"]))]
-	meta_lbl.clip_text = true
-	meta_lbl.add_theme_font_size_override("font_size", 11)
-	meta_lbl.add_theme_color_override("font_color", p["muted"])
-	info.add_child(meta_lbl)
-
-	var backup_path: String = str(item["path"])
-	var restore_btn := Button.new()
-	restore_btn.icon = ICON_RESTORE
-	restore_btn.tooltip_text = "Restore backup"
-	restore_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	restore_btn.focus_mode = Control.FOCUS_NONE
-	restore_btn.custom_minimum_size = Vector2(36, 36)
-	AppTheme.style_ghost_icon_button(restore_btn, true)
-	restore_btn.pressed.connect(_on_restore_backup_pressed.bind(backup_path, str(item["filename"])))
-	hbox.add_child(restore_btn)
-
-	var delete_btn := Button.new()
-	delete_btn.icon = ICON_TRASH
-	delete_btn.tooltip_text = "Delete backup"
-	delete_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	delete_btn.focus_mode = Control.FOCUS_NONE
-	delete_btn.custom_minimum_size = Vector2(36, 36)
-	AppTheme.style_ghost_icon_button(delete_btn, false)
-	delete_btn.add_theme_color_override("icon_normal_color", p["danger"])
-	delete_btn.add_theme_color_override("icon_hover_color", p["danger"])
-	delete_btn.add_theme_color_override("icon_pressed_color", p["danger"])
-	delete_btn.pressed.connect(_on_delete_backup_pressed.bind(backup_path, str(item["filename"])))
-	hbox.add_child(delete_btn)
-
-	return panel
+	var row := BACKUP_ROW_SCENE.instantiate() as BackupRow
+	row.setup(item)
+	row.restore_requested.connect(_on_restore_backup_pressed)
+	row.delete_requested.connect(_on_delete_backup_pressed)
+	return row
 
 func _on_restore_backup_pressed(backup_path: String, filename: String) -> void:
 	_ask_confirm(
@@ -852,25 +768,8 @@ func _on_confirm_action_dialog_confirmed() -> void:
 func _show_status(msg: String, is_error: bool = false) -> void:
 	if status_label:
 		status_label.visible = false
-	if msg.is_empty() or _toast_panel == null or _toast_label == null or _toast_bar == null:
-		return
-	var p := AppTheme.get_palette()
-	var bar_col: Color = p["danger"] if is_error else p["accent"]
-	_toast_label.text = msg
-	_toast_label.add_theme_color_override("font_color", p["danger"] if is_error else p["fg"])
-	_toast_bar.add_theme_stylebox_override("background", AppTheme.make_flat(p["surface2"], 2, 0.0, 0.0))
-	_toast_bar.add_theme_stylebox_override("fill", AppTheme.make_flat(bar_col, 2, 0.0, 0.0))
-	_toast_bar.value = 100.0
-
-	if _toast_tween:
-		_toast_tween.kill()
-	_toast_panel.visible = true
-	_toast_panel.modulate.a = 0.0
-	_toast_tween = create_tween()
-	_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
-	_toast_tween.tween_property(_toast_bar, "value", 0.0, 3.2)
-	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.22)
-	_toast_tween.tween_callback(func(): _toast_panel.visible = false)
+	if _toast_banner:
+		_toast_banner.show_message(msg, is_error)
 
 func _on_tab_container_tab_changed(tab: int) -> void:
 	if tab == get_index():
@@ -1015,7 +914,8 @@ func _refresh_storage_list() -> void:
 	]
 	if clear_temp_cache_btn:
 		clear_temp_cache_btn.disabled = (temp_bytes == 0)
-	_render_samsung_storage_bar(dl_bytes, temp_bytes, bk_bytes)
+	if _storage_bar:
+		_storage_bar.update_usage(dl_bytes, temp_bytes, bk_bytes)
 
 	var novels: Array = summary.get("novels", [])
 	if clear_all_downloads_btn:
@@ -1032,148 +932,11 @@ func _refresh_storage_list() -> void:
 	for item in novels:
 		storage_list.add_child(_build_storage_row(item))
 
-func _render_samsung_storage_bar(dl_bytes: int, temp_bytes: int, bk_bytes: int) -> void:
-	if _storage_bar_wrap == null:
-		return
-	for c in _storage_bar_wrap.get_children():
-		_storage_bar_wrap.remove_child(c)
-		c.queue_free()
-
-	var p := AppTheme.get_palette()
-	var total_bytes: int = dl_bytes + temp_bytes + bk_bytes
-
-	# Top total readout
-	var top_row := HBoxContainer.new()
-	var total_lbl := Label.new()
-	total_lbl.text = LibraryBackupManager.format_size(total_bytes)
-	AppTheme.style_editorial_header(total_lbl, 22)
-	top_row.add_child(total_lbl)
-	var sub_lbl := Label.new()
-	sub_lbl.text = "  used"
-	sub_lbl.size_flags_vertical = Control.SIZE_SHRINK_END
-	sub_lbl.add_theme_font_size_override("font_size", 12)
-	sub_lbl.add_theme_color_override("font_color", p["muted"])
-	top_row.add_child(sub_lbl)
-	_storage_bar_wrap.add_child(top_row)
-
-	# Rounded segmented bar (Samsung Device Care style)
-	var bar_clip := PanelContainer.new()
-	bar_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	bar_clip.custom_minimum_size = Vector2(0, 12)
-	bar_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar_clip.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface2"], 6, 0.0, 0.0))
-	_storage_bar_wrap.add_child(bar_clip)
-
-	var seg_hbox := HBoxContainer.new()
-	seg_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seg_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	seg_hbox.add_theme_constant_override("separation", 2)
-	bar_clip.add_child(seg_hbox)
-
-	var col_dl: Color = p["accent"]
-	var col_temp := Color("#7B9ACC")
-	var col_bk: Color = p["success"]
-
-	if total_bytes > 0:
-		for seg in [
-			{"bytes": dl_bytes, "col": col_dl},
-			{"bytes": temp_bytes, "col": col_temp},
-			{"bytes": bk_bytes, "col": col_bk},
-		]:
-			var b: int = int(seg["bytes"])
-			if b <= 0:
-				continue
-			var r := ColorRect.new()
-			r.color = seg["col"]
-			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			r.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			r.size_flags_stretch_ratio = maxf(0.04, float(b) / float(total_bytes))
-			seg_hbox.add_child(r)
-
-	# Clean 3-column legend
-	var leg_row := HBoxContainer.new()
-	leg_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	leg_row.add_theme_constant_override("separation", 8)
-	_storage_bar_wrap.add_child(leg_row)
-
-	for item in [
-		{"name": "Chapters", "bytes": dl_bytes, "col": col_dl},
-		{"name": "Temp", "bytes": temp_bytes, "col": col_temp},
-		{"name": "Backups", "bytes": bk_bytes, "col": col_bk},
-	]:
-		var cell := VBoxContainer.new()
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation", 1)
-		var hdr := HBoxContainer.new()
-		hdr.add_theme_constant_override("separation", 5)
-		var dot := Panel.new()
-		dot.custom_minimum_size = Vector2(8, 8)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dot.add_theme_stylebox_override("panel", AppTheme.make_flat(item["col"], 4, 0.0, 0.0))
-		hdr.add_child(dot)
-		var nl := Label.new()
-		nl.text = str(item["name"])
-		nl.add_theme_font_size_override("font_size", 11)
-		nl.add_theme_color_override("font_color", p["muted"])
-		hdr.add_child(nl)
-		cell.add_child(hdr)
-
-		var sz := Label.new()
-		sz.text = LibraryBackupManager.format_size(int(item["bytes"]))
-		sz.add_theme_font_size_override("font_size", 12)
-		sz.add_theme_color_override("font_color", p["fg"])
-		cell.add_child(sz)
-		leg_row.add_child(cell)
-
 func _build_storage_row(item: Dictionary) -> Control:
-	var p := AppTheme.get_palette()
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["surface2"], 10, 10.0, 8.0))
-
-	var hbox := HBoxContainer.new()
-	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hbox.add_theme_constant_override("separation", 8)
-	panel.add_child(hbox)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.custom_minimum_size.x = 0
-	info.add_theme_constant_override("separation", 2)
-	hbox.add_child(info)
-
-	var name_lbl := Label.new()
-	name_lbl.text = str(item["name"])
-	name_lbl.clip_text = true
-	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.add_theme_color_override("font_color", p["fg"])
-	info.add_child(name_lbl)
-
-	var meta_lbl := Label.new()
-	meta_lbl.text = "%d ch · %s" % [
-		int(item["chapter_count"]),
-		LibraryBackupManager.format_size(int(item["size_bytes"])),
-	]
-	meta_lbl.clip_text = true
-	meta_lbl.add_theme_font_size_override("font_size", 11)
-	meta_lbl.add_theme_color_override("font_color", p["muted"])
-	info.add_child(meta_lbl)
-
-	var clear_btn := Button.new()
-	clear_btn.icon = ICON_TRASH
-	clear_btn.tooltip_text = "Delete downloads"
-	clear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clear_btn.focus_mode = Control.FOCUS_NONE
-	clear_btn.custom_minimum_size = Vector2(36, 36)
-	AppTheme.style_ghost_icon_button(clear_btn, false)
-	clear_btn.add_theme_color_override("icon_normal_color", p["danger"])
-	clear_btn.add_theme_color_override("icon_hover_color", p["danger"])
-	clear_btn.add_theme_color_override("icon_pressed_color", p["danger"])
-	clear_btn.pressed.connect(_on_clear_novel_downloads_pressed.bind(str(item["key"]), str(item["name"])))
-	hbox.add_child(clear_btn)
-
-	return panel
+	var row := STORAGE_ROW_SCENE.instantiate() as StorageRow
+	row.setup(item)
+	row.clear_requested.connect(_on_clear_novel_downloads_pressed)
+	return row
 
 func _on_clear_novel_downloads_pressed(novel_key: String, novel_name: String) -> void:
 	_ask_confirm(
