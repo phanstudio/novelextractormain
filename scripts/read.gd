@@ -152,11 +152,19 @@ func _apply_theme() -> void:
 		AppTheme.apply_glassmorphic(top_bar_panel, 24.0, 12.0, 6.0)
 	if bottom_bar_panel:
 		bottom_bar_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		bottom_bar_panel.custom_minimum_size = Vector2(310, 58)
-		AppTheme.apply_glassmorphic(bottom_bar_panel, 29.0, 16.0, 8.0)
+		bottom_bar_panel.custom_minimum_size = Vector2(332, 66)
+		AppTheme.apply_glassmorphic(bottom_bar_panel, 33.0, 14.0, 6.0)
 	if play:
-		play.custom_minimum_size = Vector2(42, 42)
-		AppTheme.style_primary_button(play, 21)
+		play.custom_minimum_size = Vector2(64, 52)
+		play.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		play.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		play.add_theme_stylebox_override("normal", AppTheme.make_flat(p["accent"], 26, 0.0, 0.0))
+		play.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 26, 0.0, 0.0))
+		play.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 26, 0.0, 0.0))
+		play.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		play.add_theme_color_override("icon_normal_color", p["accent_fg"])
+		play.add_theme_color_override("icon_hover_color", p["accent_fg"])
+		play.add_theme_color_override("icon_pressed_color", p["accent_fg"])
 	if chapter_num:
 		AppTheme.style_editorial_header(chapter_num, 15)
 		chapter_num.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -176,8 +184,6 @@ func _apply_theme() -> void:
 		autoplay.text = ""
 		autoplay.icon = ICON_REPEAT
 		AppTheme.style_ghost_icon_button(autoplay, auto)
-	if play:
-		AppTheme.style_primary_button(play, 23)
 	_sync_play_button_visual()
 	if speed_chip:
 		var rate: float = float(Globals.novel_data.settings.get("tts_rate", 1.0)) if Globals and Globals.novel_data else 1.0

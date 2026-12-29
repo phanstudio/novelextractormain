@@ -144,7 +144,7 @@ alignment = 1
 
 [node name="prevbutton" type="Button" parent="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar" unique_id=1409854771]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(46, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -154,7 +154,7 @@ flat = true
 
 [node name="autoplay" type="Button" parent="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar" unique_id=2024651634]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(46, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -165,18 +165,19 @@ flat = true
 
 [node name="play" type="Button" parent="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar" unique_id=2121783458]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(64, 52)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 toggle_mode = true
 icon = ExtResource("5_play")
 icon_alignment = 1
+vertical_icon_alignment = 1
 
 [node name="pause" type="Button" parent="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar" unique_id=979143946]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(46, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -186,7 +187,7 @@ flat = true
 
 [node name="SpeedChip" type="Button" parent="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar" unique_id=979143947]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(46, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -195,7 +196,7 @@ flat = true
 
 [node name="nextbutton" type="Button" parent="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar" unique_id=839207736]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(46, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
