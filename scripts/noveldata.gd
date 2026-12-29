@@ -14,17 +14,33 @@ class_name NovelData
 @export var last_update_amount: int = 0
 @export var read_list: Array[int] = []
 @export var chapter_progress: Dictionary = {} # int chapter_num -> int percent (1..94)
-# add from where later # website
+
+var _read_set_cache: Dictionary = {}
+var _read_set_synced_len: int = -1
+
+func _ensure_read_set() -> void:
+	if _read_set_synced_len == read_list.size():
+		return
+	_read_set_cache.clear()
+	for ch in read_list:
+		_read_set_cache[ch] = true
+	_read_set_synced_len = read_list.size()
 
 func mark_chapter_read(chapter_num: int) -> void:
-	if chapter_num > 0 and chapter_num not in read_list:
-		read_list.append(chapter_num)
+	if chapter_num > 0:
+		_ensure_read_set()
+		if not _read_set_cache.has(chapter_num):
+			read_list.append(chapter_num)
+			_read_set_cache[chapter_num] = true
+			_read_set_synced_len = read_list.size()
 	chapter_progress.erase(chapter_num)
 
 func mark_chapter_unread(chapter_num: int) -> void:
 	var idx: int = read_list.find(chapter_num)
 	if idx >= 0:
 		read_list.remove_at(idx)
+		_read_set_cache.erase(chapter_num)
+		_read_set_synced_len = read_list.size()
 	chapter_progress.erase(chapter_num)
 
 func set_chapter_progress(chapter_num: int, pct: int) -> void:
@@ -44,7 +60,8 @@ func get_chapter_progress(chapter_num: int) -> int:
 	return clampi(int(chapter_progress.get(chapter_num, 0)), 0, 94)
 
 func is_chapter_read(chapter_num: int) -> bool:
-	return chapter_num in read_list
+	_ensure_read_set()
+	return _read_set_cache.has(chapter_num)
 
 func get_read_count() -> int:
 	return read_list.size() if not read_list.is_empty() else max(0, current_chapter)

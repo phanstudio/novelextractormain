@@ -205,21 +205,35 @@ func _apply_theme() -> void:
 	if toast_banner:
 		toast_banner.apply_theme()
 
+var _verse_sb_normal: StyleBoxFlat
+var _verse_sb_hover: StyleBoxFlat
+var _verse_sb_pressed: StyleBoxFlat
+var _verse_sb_focus: StyleBoxEmpty
+
+func _rebuild_verse_style_cache() -> void:
+	var p := AppTheme.get_palette()
+	_verse_sb_normal = AppTheme.make_flat(Color(0, 0, 0, 0), 10, 10.0, 8.0)
+	_verse_sb_hover = AppTheme.make_flat(p["surface"], 10, 10.0, 8.0)
+	_verse_sb_pressed = AppTheme.make_flat(p["accent_soft"], 10, 10.0, 8.0)
+	_verse_sb_focus = StyleBoxEmpty.new()
+
 func _style_verse_button(button: Button) -> void:
+	if _verse_sb_normal == null:
+		_rebuild_verse_style_cache()
 	var p := AppTheme.get_palette()
 	var story_font: Font = AppTheme.get_story_font()
 	button.add_theme_font_override("font", story_font)
 	button.add_theme_font_size_override("font_size", 16)
-	button.add_theme_stylebox_override("normal", AppTheme.make_flat(Color(0, 0, 0, 0), 10, 10.0, 8.0))
-	button.add_theme_stylebox_override("hover", AppTheme.make_flat(p["surface"], 10, 10.0, 8.0))
-	# Soft background tint ONLY — no vertical line, no focus border
-	button.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent_soft"], 10, 10.0, 8.0))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("normal", _verse_sb_normal)
+	button.add_theme_stylebox_override("hover", _verse_sb_hover)
+	button.add_theme_stylebox_override("pressed", _verse_sb_pressed)
+	button.add_theme_stylebox_override("focus", _verse_sb_focus)
 	button.add_theme_color_override("font_color", p["fg"])
 	button.add_theme_color_override("font_hover_color", p["fg"])
 	button.add_theme_color_override("font_pressed_color", p["fg"])
 
 func _refresh_verse_styles() -> void:
+	_rebuild_verse_style_cache()
 	if chapbody == null:
 		return
 	for child in chapbody.get_children():

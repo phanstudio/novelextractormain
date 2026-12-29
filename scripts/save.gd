@@ -9,6 +9,8 @@ const TEMP_NOVELS_DIR: String = "user://temp_novels"
 @export var history: Array[Dictionary] = []
 @export var temp_chapters: Dictionary = {} # "novel_key:chapter" -> { novel_key, chapter, path, size_bytes, last_access }
 
+var _image_cache: Dictionary = {} # image_path -> ImageTexture
+
 func record_history(novel_key: String, novel_name: String, chapter: int, timestamp: int = -1) -> void:
 	if novel_key.is_empty():
 		return
@@ -77,17 +79,23 @@ func save_image(novel_data: NovelData, content: Image, filename: String) -> void
 		printerr("Failed! to save image")
 		return
 	novel_data.image_path = file_path
+	_image_cache[file_path] = ImageTexture.create_from_image(content)
 
 func load_image(novel_data: NovelData) -> ImageTexture:
-	if novel_data.image_path.is_empty():
-		return
-	var img:Image = Image.load_from_file(novel_data.image_path)
+	if novel_data == null or novel_data.image_path.is_empty():
+		return null
+	if _image_cache.has(novel_data.image_path):
+		return _image_cache[novel_data.image_path]
+	var img: Image = Image.load_from_file(novel_data.image_path)
 	if !img:
-		return 
-	return ImageTexture.create_from_image(img)
+		return null
+	var tex := ImageTexture.create_from_image(img)
+	_image_cache[novel_data.image_path] = tex
+	return tex
 
 func delete_info(filename:String):
 	var folder_path = "user://novels/%s" % filename
+	_image_cache.erase("%s/cover.jpg" % folder_path)
 	delete_directory(folder_path)
 
 func delete_directory(path: String) -> void:

@@ -35,9 +35,17 @@ extends Page
 
 var download_queue: Array[int] = []
 var download_list: Array = []
+var _downloaded_set: Dictionary = {} # int chap_num -> true (O(1) lookup)
 var current_novel: String
 var request_handeled: bool = false
 var _status_raw: String = ""
+
+# Progressive chapter instantiation so 1,000+ chapter novels open in <30ms
+const INITIAL_CHAPTER_BATCH: int = 40
+const FRAME_CHAPTER_BATCH: int = 55
+var _pending_chapter_next: int = 0
+var _pending_chapter_target: int = 0
+var _active_filter: String = "None"
 
 # Tachiyomi Multi-Select state
 var _select_mode: bool = false
@@ -293,19 +301,23 @@ func _on_bulk_download_pressed() -> void:
 func _on_manager_chapter_downloaded(novel_key: String, chapter: int, is_temp: bool) -> void:
 	if novel_key != current_novel:
 		return
-	if not is_temp and chapter not in download_list:
+	if not is_temp and not _downloaded_set.has(chapter):
+		_downloaded_set[chapter] = true
 		download_list.append(chapter)
 	var idx: int = chapter - 1
 	if idx >= 0 and idx < body.get_child_count():
 		var btn := body.get_child(idx) as Button
 		if btn:
-			_apply_chapter_button_style(btn, chapter, chapter in download_list)
+			_apply_chapter_button_style(btn, chapter, _downloaded_set.has(chapter))
 
 func _set_novel_properties(propeties: Dictionary) -> void:
 	for i in propeties.keys():
 		novel_data.set(i, propeties[i])
 
 func generate_content(nov_path: String, nov_name: String, chap_num: int, nov_desc: String = "") -> void:
+	set_process(false)
+	_pending_chapter_next = 0
+	_pending_chapter_target = 0
 	for i in body.get_children():
 		body.remove_child(i)
 		i.queue_free()
@@ -314,14 +326,34 @@ func generate_content(nov_path: String, nov_name: String, chap_num: int, nov_des
 		_update_chapters_header(chap_num)
 	if nov_desc:
 		novel_desc.text = nov_desc
+	_downloaded_set.clear()
 	if Globals.novel_data.novels.has(nov_path):
 		download_list = Globals.novel_data.novels[nov_path].chapters.keys()
+		for ch in download_list:
+			_downloaded_set[int(ch)] = true
 	else:
 		download_list = []
-	for i in chap_num:
+
+	var first_batch: int = mini(chap_num, INITIAL_CHAPTER_BATCH)
+	for i in first_batch:
 		create_chapters(i)
+	if first_batch < chap_num:
+		_pending_chapter_next = first_batch
+		_pending_chapter_target = chap_num
+		set_process(true)
 	_update_next_chapter_cta()
 	_refresh_status_and_progress()
+
+func _process(_delta: float) -> void:
+	if _pending_chapter_next >= _pending_chapter_target:
+		set_process(false)
+		return
+	var batch_end: int = mini(_pending_chapter_next + FRAME_CHAPTER_BATCH, _pending_chapter_target)
+	for i in range(_pending_chapter_next, batch_end):
+		create_chapters(i)
+	_pending_chapter_next = batch_end
+	if _pending_chapter_next >= _pending_chapter_target:
+		set_process(false)
 
 func _update_next_chapter_cta() -> void:
 	if currently_reading == null:
@@ -388,21 +420,22 @@ func genrate_from_novel_url(novel_url) -> void:
 	set_author_and_status(novel_data.author, novel_data.status)
 
 func _update_filter(id: int) -> void:
-	var filters = filterbutton.get_popup().get_item_text(id)
+	_active_filter = filterbutton.get_popup().get_item_text(id)
 	for i in range(body.get_child_count()):
 		var btn := body.get_child(i) as Button
 		if btn == null:
 			continue
 		var chap_num: int = i + 1
-		var is_downloaded: bool = chap_num in download_list
-		var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
-		match filters:
-			"None":
-				btn.visible = true
-			"Only downloaded", "Only download":
-				btn.visible = is_downloaded
-			"Unread":
-				btn.visible = not is_read
+		btn.visible = _chapter_matches_filter(chap_num)
+
+func _chapter_matches_filter(chap_num: int) -> bool:
+	match _active_filter:
+		"Only downloaded", "Only download":
+			return _downloaded_set.has(chap_num)
+		"Unread":
+			return not (novel_data != null and novel_data.is_chapter_read(chap_num))
+		_:
+			return true
 
 func _refresh_all_chapter_buttons() -> void:
 	if body == null:
@@ -411,7 +444,7 @@ func _refresh_all_chapter_buttons() -> void:
 		var btn := body.get_child(i) as Button
 		if btn:
 			var ch: int = i + 1
-			_apply_chapter_button_style(btn, ch, ch in download_list)
+			_apply_chapter_button_style(btn, ch, _downloaded_set.has(ch))
 
 func _apply_chapter_button_style(button: Button, chap_num: int, is_downloaded: bool) -> void:
 	var is_read: bool = novel_data != null and novel_data.is_chapter_read(chap_num)
@@ -426,7 +459,8 @@ func create_chapters(key) -> void:
 	row.pressed.connect(func(): _on_chapter_clicked(chap_num))
 	row.long_pressed.connect(func(): _on_chapter_long_pressed(chap_num))
 	var prog_pct: int = novel_data.get_chapter_progress(chap_num) if novel_data else 0
-	row.setup(chap_num, novel_data != null and novel_data.is_chapter_read(chap_num), chap_num in download_list, _select_mode and _selected_chapters.has(chap_num), prog_pct)
+	row.setup(chap_num, novel_data != null and novel_data.is_chapter_read(chap_num), _downloaded_set.has(chap_num), _select_mode and _selected_chapters.has(chap_num), prog_pct)
+	row.visible = _chapter_matches_filter(chap_num)
 	body.add_child(row)
 
 func _on_chapter_long_pressed(chap_num: int) -> void:
@@ -472,7 +506,7 @@ func _on_chapter_clicked(chap_num: int) -> void:
 		if idx >= 0 and idx < body.get_child_count():
 			var btn := body.get_child(idx) as Button
 			if btn:
-				_apply_chapter_button_style(btn, chap_num, chap_num in download_list)
+				_apply_chapter_button_style(btn, chap_num, _downloaded_set.has(chap_num))
 		return
 	_open_chapter(chap_num)
 
@@ -502,7 +536,8 @@ func _ensure_saved_for_permanent_download() -> void:
 
 func update_chapters(index, disabled: bool = true) -> void:
 	var chap_num: int = index + 1
-	if not disabled and chap_num not in download_list:
+	if not disabled and not _downloaded_set.has(chap_num):
+		_downloaded_set[chap_num] = true
 		download_list.append(chap_num)
 	if index >= 0 and index < body.get_child_count():
 		var button = body.get_child(index) as Button
@@ -511,17 +546,20 @@ func update_chapters(index, disabled: bool = true) -> void:
 
 func update_max(new_max: int) -> void:
 	var count: int = 0
-	var old_max: int = body.get_child_count()
+	var old_max: int = max(body.get_child_count(), _pending_chapter_target)
 	if old_max > new_max:
+		_pending_chapter_target = mini(_pending_chapter_target, new_max)
 		for i in body.get_children():
 			if count >= new_max:
 				body.remove_child(i)
+				i.queue_free()
 			count += 1
 	elif old_max == new_max:
 		return
 	else:
-		for i in range(old_max, new_max):
-			create_chapters(i)
+		_pending_chapter_next = body.get_child_count()
+		_pending_chapter_target = new_max
+		set_process(true)
 	_update_chapters_header(new_max)
 
 func send_post_request(novel: String, num: int) -> void:
@@ -639,6 +677,7 @@ func _download_chapters(id: int) -> void:
 			if Globals.novel_data.novels.has(current_novel):
 				LibraryBackupManager.clear_novel_downloads(Globals.novel_data, current_novel)
 				download_list.clear()
+				_downloaded_set.clear()
 				Globals.save_info()
 				_refresh_all_chapter_buttons()
 			return
