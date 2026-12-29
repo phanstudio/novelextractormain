@@ -3,6 +3,7 @@ extends Page
 @onready var title_label: Label = %Label
 @onready var view_mode_button: Button = %ViewModeButton
 @onready var saved: HFlowContainer = %Saved
+@onready var _responsive_grid: GridContainer = %SavedGrid
 @onready var saved_list: VBoxContainer = %SavedList
 @onready var library_search: LineEdit = %LibrarySearch
 @onready var library_clear_button: Button = %LibraryClearButton
@@ -15,7 +16,6 @@ const ICON_LIST = preload("res://assets/svg/luxury/view_list.svg")
 const VIEW_CYCLE := ["compact", "grid", "list"]
 
 var search_query: String = ""
-var _responsive_grid: GridContainer = null
 var _scroll_container: ScrollContainer = null
 
 func _ready() -> void:
@@ -23,22 +23,10 @@ func _ready() -> void:
 	_scroll_container = get_node_or_null("MarginContainer/Main/ScrollContainer") as ScrollContainer
 	if _scroll_container:
 		_scroll_container.resized.connect(_update_responsive_columns)
-	_setup_responsive_grid()
 	_apply_theme()
 	if Globals and Globals.has_signal("theme_changed"):
 		Globals.theme_changed.connect(_on_theme_changed)
 	_reload()
-
-func _setup_responsive_grid() -> void:
-	if _responsive_grid != null or saved == null or saved.get_parent() == null:
-		return
-	_responsive_grid = GridContainer.new()
-	_responsive_grid.name = "SavedGrid"
-	_responsive_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_responsive_grid.add_theme_constant_override("h_separation", 8)
-	_responsive_grid.add_theme_constant_override("v_separation", 12)
-	saved.get_parent().add_child(_responsive_grid)
-	saved.get_parent().move_child(_responsive_grid, saved.get_index())
 
 func _calc_columns_and_width(view_mode: String, lib_layout: String) -> Dictionary:
 	var avail_w: float = _scroll_container.size.x if (_scroll_container and _scroll_container.size.x > 80.0) else get_viewport_rect().size.x - 32.0

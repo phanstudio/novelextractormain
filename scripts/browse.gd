@@ -5,7 +5,9 @@ extends Page
 @onready var control: Control = %Control
 @onready var novel_loading: Control = %NovelLoading
 @onready var search_request: HTTPRequest = %searchRequest
-@onready var search: TextEdit = %search
+@onready var search: LineEdit = %search
+@onready var search_button: Button = %searchbutton
+@onready var _browse_grid: GridContainer = %BrowseGrid
 @onready var alert: Label = %alert
 @onready var novel_request: HTTPRequest = %NovelRequest
 @onready var browse_request: HTTPRequest = $BrowseRequest
@@ -19,7 +21,6 @@ var browesed_list:Array = []
 var searching:bool = false
 var tween: Tween
 var error_tween: Tween
-var _browse_grid: GridContainer = null
 var _browse_scroll: ScrollContainer = null
 var _browse_card_keys: Dictionary = {} # NovelContainer -> novel_key
 
@@ -43,16 +44,7 @@ func _setup_responsive_browse_grid() -> void:
 	_browse_scroll = get_node_or_null("MarginContainer/Main/MarginContainer/ScrollContainer") as ScrollContainer
 	if _browse_scroll == null:
 		return
-	_browse_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_browse_scroll.resized.connect(_update_browse_columns)
-	if _browse_grid == null:
-		_browse_grid = GridContainer.new()
-		_browse_grid.name = "BrowseGrid"
-		_browse_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_browse_grid.add_theme_constant_override("h_separation", 8)
-		_browse_grid.add_theme_constant_override("v_separation", 12)
-		_browse_grid.visible = false
-		_browse_scroll.add_child(_browse_grid)
 	novel_holder.visible = false
 
 func _calc_browse_grid() -> Dictionary:
@@ -113,22 +105,19 @@ func _apply_theme() -> void:
 	if reload_btn:
 		reload_btn.icon = preload("res://assets/svg/luxury/refresh_thin.svg")
 		AppTheme.style_ghost_icon_button(reload_btn, false)
-	var search_wrap := get_node_or_null("MarginContainer/Main/searchbar") as MarginContainer
-	if search_wrap:
-		search_wrap.add_theme_constant_override("margin_left", 0)
-		search_wrap.add_theme_constant_override("margin_right", 0)
-	if search:
-		search.custom_minimum_size = Vector2(0, 42)
-		search.add_theme_stylebox_override("normal", AppTheme.make_flat(p["surface"], 21, 16.0, 8.0))
-		search.add_theme_stylebox_override("focus", AppTheme.make_flat(p["surface2"], 21, 16.0, 8.0))
-		search.add_theme_color_override("font_color", p["fg"])
-		search.add_theme_color_override("font_placeholder_color", p["faint"])
-	var search_btn := get_node_or_null("MarginContainer/Main/searchbar/HBoxContainer/searchbutton") as Button
-	if search_btn:
-		search_btn.text = ""
-		search_btn.custom_minimum_size = Vector2(42, 42)
-		search_btn.icon = preload("res://assets/svg/luxury/search_thin.svg")
-		AppTheme.style_primary_button(search_btn, 21)
+	if search_button:
+		search_button.text = ""
+		search_button.custom_minimum_size = Vector2(42, 42)
+		search_button.icon = preload("res://assets/svg/luxury/search_thin.svg")
+		search_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		search_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		search_button.add_theme_stylebox_override("normal", AppTheme.make_flat(p["accent"], 21, 0.0, 0.0))
+		search_button.add_theme_stylebox_override("hover", AppTheme.make_flat(p["accent"].lightened(0.08), 21, 0.0, 0.0))
+		search_button.add_theme_stylebox_override("pressed", AppTheme.make_flat(p["accent"].darkened(0.08), 21, 0.0, 0.0))
+		search_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		search_button.add_theme_color_override("icon_normal_color", p["accent_fg"])
+		search_button.add_theme_color_override("icon_hover_color", p["accent_fg"])
+		search_button.add_theme_color_override("icon_pressed_color", p["accent_fg"])
 	if clear_button:
 		clear_button.icon = preload("res://assets/svg/luxury/close_thin.svg")
 		AppTheme.style_ghost_icon_button(clear_button, false)
@@ -364,16 +353,11 @@ func _on_searchbutton_pressed() -> void:
 	novel_holder.hide()
 	loading_bar.show()
 
-func _on_search_text_changed() -> void:
-	if "\n" in search.text:
-		search.text = search.text.replace("\n", "")
-		_on_searchbutton_pressed()
-		search.set_caret_column(search.text.length())
-		
-	if search.text.length() > 0:
-		clear_button.show()
-	else:
-		clear_button.hide()
+func _on_search_submitted(_new_text: String) -> void:
+	_on_searchbutton_pressed()
+
+func _on_search_text_changed(new_text: String) -> void:
+	clear_button.visible = not new_text.is_empty()
 
 func _on_reload_button_2_pressed() -> void:
 	if searching:

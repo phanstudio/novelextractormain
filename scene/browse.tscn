@@ -157,31 +157,24 @@ flat = true
 
 [node name="searchbar" type="MarginContainer" parent="MarginContainer/Main" unique_id=1803045638]
 layout_mode = 2
-theme_override_constants/margin_left = 30
-theme_override_constants/margin_right = 30
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_right = 0
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/Main/searchbar" unique_id=1139650518]
 layout_mode = 2
-
-[node name="clearButton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=1224098104]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 0
-icon = ExtResource("2_xeohp")
-flat = true
+theme_override_constants/separation = 6
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=311708774]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="search" type="TextEdit" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer" unique_id=381588423]
+[node name="search" type="LineEdit" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer" unique_id=381588423]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/normal = SubResource("StyleBoxFlat_5sd4q")
-placeholder_text = "Search here"
+placeholder_text = "Search novels..."
 
 [node name="alert" type="Label" parent="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer" unique_id=139139536]
 unique_name_in_owner = true
@@ -190,11 +183,26 @@ layout_mode = 2
 text = "at least 3 letters"
 label_settings = SubResource("LabelSettings_xeohp")
 
-[node name="searchbutton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=803140193]
+[node name="clearButton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=1224098104]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(40, 42)
 layout_mode = 2
 size_flags_vertical = 0
-text = "search"
+focus_mode = 0
+icon = ExtResource("2_xeohp")
+flat = true
+icon_alignment = 1
+
+[node name="searchbutton" type="Button" parent="MarginContainer/Main/searchbar/HBoxContainer" unique_id=803140193]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_vertical = 0
+focus_mode = 0
 icon = ExtResource("3_3js8e")
+icon_alignment = 1
+vertical_icon_alignment = 1
 
 [node name="searchRequest" type="HTTPRequest" parent="MarginContainer/Main/searchbar" unique_id=2064900109]
 unique_name_in_owner = true
@@ -209,6 +217,18 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_wp4xf")
 [node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/Main/MarginContainer" unique_id=2017091076]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
+scroll_deadzone = 12
+
+[node name="BrowseGrid" type="GridContainer" parent="MarginContainer/Main/MarginContainer/ScrollContainer" unique_id=2017091077]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 12
+columns = 3
 
 [node name="novel_holder" type="HFlowContainer" parent="MarginContainer/Main/MarginContainer/ScrollContainer" unique_id=121330468]
 unique_name_in_owner = true
@@ -445,6 +465,7 @@ text = "An error occured"
 [connection signal="pressed" from="MarginContainer/Main/MarginContainer4/title/reloadButton" to="." method="_on_reload_button_2_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/searchbar/HBoxContainer/clearButton" to="." method="_on_clear_pressed"]
 [connection signal="text_changed" from="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer/search" to="." method="_on_search_text_changed"]
+[connection signal="text_submitted" from="MarginContainer/Main/searchbar/HBoxContainer/VBoxContainer/search" to="." method="_on_search_submitted"]
 [connection signal="pressed" from="MarginContainer/Main/searchbar/HBoxContainer/searchbutton" to="." method="_on_searchbutton_pressed"]
 [connection signal="pressed" from="MarginContainer/Main/MarginContainer/error_page/VBoxContainer/Button" to="." method="_on_reload_button_2_pressed"]
 [connection signal="pressed" from="Control/MarginContainer/Novel/title/close" to="." method="_on_close_pressed"]

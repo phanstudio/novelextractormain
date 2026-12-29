@@ -81,6 +81,7 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+scroll_deadzone = 12
 
 [node name="ContentRoot" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer" unique_id=783017036]
 layout_mode = 2

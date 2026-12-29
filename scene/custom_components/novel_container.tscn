@@ -213,6 +213,7 @@ offset_bottom = 3.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxEmpty_14ekt")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_14ekt")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_14ekt")

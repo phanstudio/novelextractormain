@@ -33,6 +33,9 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _tracking and not _cancelled:
 		if event.global_position.distance_to(_press_global_pos) > drag_threshold_px:
 			_cancel_press()
+	elif event is InputEventScreenDrag and _tracking and not _cancelled:
+		if event.position.distance_to(_press_global_pos) > drag_threshold_px or event.relative.length() > 4.0:
+			_cancel_press()
 
 func _process(_delta: float) -> void:
 	if not _tracking or _cancelled or _long_fired:

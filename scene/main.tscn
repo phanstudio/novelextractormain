@@ -80,6 +80,7 @@ flat = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+scroll_deadzone = 12
 
 [node name="ContentRoot" type="VBoxContainer" parent="MarginContainer/Main/ScrollContainer" unique_id=1177582331]
 layout_mode = 2
@@ -87,6 +88,15 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_constants/separation = 8
+
+[node name="SavedGrid" type="GridContainer" parent="MarginContainer/Main/ScrollContainer/ContentRoot" unique_id=1089570770]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 12
+columns = 3
 
 [node name="Saved" type="HFlowContainer" parent="MarginContainer/Main/ScrollContainer/ContentRoot" unique_id=1089570771]
 unique_name_in_owner = true
