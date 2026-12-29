@@ -304,6 +304,7 @@ func load_novel():
 			if Globals.download_manager:
 				var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(Globals.selected_novel))
 				Globals.download_manager.enqueue(Globals.selected_novel, Globals.selected_chapter, is_temp, 10)
+			_prefetch_upcoming_chapters()
 			return
 		_clear_reader_skeleton()
 		tts_chunks = TextFormater.format_text(loaded_text)
@@ -318,12 +319,13 @@ func _prefetch_upcoming_chapters() -> void:
 	if not Globals.download_manager or Globals.selected_novel.is_empty():
 		return
 	var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(Globals.selected_novel))
-	for offset in [1, 2]:
-		var next_idx: int = pos + offset
-		if next_idx >= 0 and next_idx < chapter_list.size():
-			var next_ch: int = int(chapter_list[next_idx])
-			if not Globals.novel_data.has_any_chapter(Globals.selected_novel, next_ch):
-				Globals.download_manager.enqueue(Globals.selected_novel, next_ch, is_temp, 5)
+	# Sliding onion-skin window around current chapter: +1 (prio 6), +2 (prio 4), -1 (prio 3)
+	for entry in [{"offset": 1, "prio": 6}, {"offset": 2, "prio": 4}, {"offset": -1, "prio": 3}]:
+		var target_idx: int = pos + int(entry["offset"])
+		if target_idx >= 0 and target_idx < chapter_list.size():
+			var target_ch: int = int(chapter_list[target_idx])
+			if not Globals.novel_data.has_any_chapter(Globals.selected_novel, target_ch):
+				Globals.download_manager.enqueue(Globals.selected_novel, target_ch, is_temp, int(entry["prio"]))
 
 func _on_smart_chapter_downloaded(novel_key: String, chapter: int, _is_temp: bool) -> void:
 	if novel_key == Globals.selected_novel and chapter == Globals.selected_chapter:

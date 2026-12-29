@@ -37,16 +37,22 @@ func _on_download_manager_chapter_downloaded(novel_key: String, chapter: int, is
 func _on_chapter_downloaded_for_session(_chapter: int, _is_temp: bool) -> void:
 	pass
 
-func prefetch_upcoming(ahead_count: int = 3) -> void:
+func prefetch_upcoming(ahead_count: int = 2, behind_count: int = 1) -> void:
 	if Globals == null or Globals.download_manager == null or active_novel_key.is_empty():
 		return
 	var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(active_novel_key))
+	# Sliding onion-skin window: +1 (prio 6), +2.. (prio 4), -1.. (prio 3)
+	var offsets: Array[Dictionary] = []
 	for offset in range(1, ahead_count + 1):
-		var next_idx: int = pos + offset
-		if next_idx >= 0 and next_idx < chapter_list.size():
-			var next_ch: int = int(chapter_list[next_idx])
-			if not Globals.novel_data.has_any_chapter(active_novel_key, next_ch):
-				Globals.download_manager.enqueue(active_novel_key, next_ch, is_temp, 6 if offset == 1 else 4)
+		offsets.append({"offset": offset, "priority": 6 if offset == 1 else 4})
+	for offset in range(1, behind_count + 1):
+		offsets.append({"offset": -offset, "priority": 3})
+	for entry in offsets:
+		var target_idx: int = pos + int(entry["offset"])
+		if target_idx >= 0 and target_idx < chapter_list.size():
+			var target_ch: int = int(chapter_list[target_idx])
+			if not Globals.novel_data.has_any_chapter(active_novel_key, target_ch):
+				Globals.download_manager.enqueue(active_novel_key, target_ch, is_temp, int(entry["priority"]))
 
 func has_active_session() -> bool:
 	return not active_novel_key.is_empty() and (play_pressed or is_playing or is_paused)
