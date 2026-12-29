@@ -19,6 +19,9 @@ var cooldown_until_unix: int = 0
 var _http: HTTPRequest
 var _retry_timer: Timer
 var _cooldown_timer: Timer
+var _android_plugin = null
+var _use_android_service: bool = false
+var _android_pending: Dictionary = {} # "novel_key:chapter" -> true
 
 func _ready() -> void:
 	_http = HTTPRequest.new()
@@ -35,6 +38,16 @@ func _ready() -> void:
 	_cooldown_timer.timeout.connect(_on_cooldown_timeout)
 	add_child(_cooldown_timer)
 
+	if OS.has_feature("android") and Engine.has_singleton("GodotAndroidPluginTemplate"):
+		var plug = Engine.get_singleton("GodotAndroidPluginTemplate")
+		if plug and plug.has_method("enqueueBackgroundDownload"):
+			_android_plugin = plug
+			_use_android_service = true
+			if plug.has_signal("background_chapter_downloaded") and not plug.background_chapter_downloaded.is_connected(_on_android_chapter_downloaded):
+				plug.background_chapter_downloaded.connect(_on_android_chapter_downloaded)
+			if plug.has_signal("background_download_failed") and not plug.background_download_failed.is_connected(_on_android_download_failed):
+				plug.background_download_failed.connect(_on_android_download_failed)
+
 func is_smart_download_permanent() -> bool:
 	if Globals and Globals.novel_data:
 		return bool(Globals.novel_data.settings.get("smart_download_permanent", false))
@@ -46,6 +59,8 @@ func get_max_temp_pool_mb() -> int:
 	return 50
 
 func get_pending_count() -> int:
+	if _use_android_service:
+		return _android_pending.size()
 	return queue.size() + (0 if current_item.is_empty() else 1)
 
 func get_status_text() -> String:
@@ -79,6 +94,16 @@ func enqueue(novel_key: String, chapter: int, is_temp: bool = false, priority: i
 			return
 	# Skip if temp download already exists and we only need temp
 	if is_temp and Globals and Globals.novel_data and Globals.novel_data.has_any_chapter(novel_key, chapter):
+		return
+
+	if _use_android_service and _android_plugin:
+		var save_permanently: bool = (not is_temp) and Globals != null and Globals.novel_data != null and Globals.novel_data.novels.has(novel_key)
+		var target_dir: String = ("user://novels/%s" % novel_key) if save_permanently else ("%s/%s" % [NovelSave.TEMP_NOVELS_DIR, novel_key])
+		var pkey: String = "%s:%d" % [novel_key, chapter]
+		_android_pending[pkey] = true
+		state = State.DOWNLOADING
+		_android_plugin.enqueueBackgroundDownload(novel_key, chapter, target_dir, not save_permanently, priority, EXTRACT_URL)
+		_emit_status()
 		return
 
 	# Check if currently downloading
@@ -118,6 +143,11 @@ func enqueue_range(novel_key: String, chapters_arr: Array[int], is_temp: bool = 
 		enqueue(novel_key, ch, is_temp, priority)
 
 func resume_now() -> void:
+	if _use_android_service and _android_plugin and _android_plugin.has_method("resumeBackgroundDownloads"):
+		_android_plugin.resumeBackgroundDownloads()
+		state = State.DOWNLOADING if not _android_pending.is_empty() else State.IDLE
+		_emit_status()
+		return
 	if _retry_timer:
 		_retry_timer.stop()
 	if _cooldown_timer:
@@ -128,6 +158,12 @@ func resume_now() -> void:
 		_process_next()
 
 func clear_queue() -> void:
+	if _use_android_service and _android_plugin and _android_plugin.has_method("clearBackgroundDownloads"):
+		_android_plugin.clearBackgroundDownloads()
+		_android_pending.clear()
+		state = State.IDLE
+		_emit_status()
+		return
 	queue.clear()
 	if _retry_timer:
 		_retry_timer.stop()
@@ -251,3 +287,30 @@ func _on_cooldown_timeout() -> void:
 
 func _emit_status() -> void:
 	queue_updated.emit(get_pending_count(), get_status_text())
+
+func _on_android_chapter_downloaded(novel_key: String, chapter_num: int, file_path: String, is_temp: bool) -> void:
+	_android_pending.erase("%s:%d" % [novel_key, chapter_num])
+	if Globals and Globals.novel_data:
+		Globals.novel_data.register_external_chapter(novel_key, chapter_num, file_path, is_temp, get_max_temp_pool_mb())
+		Globals.save_info()
+	if _android_pending.is_empty():
+		state = State.IDLE
+	chapter_downloaded.emit(novel_key, chapter_num, is_temp)
+	_emit_status()
+
+func _on_android_download_failed(novel_key: String, chapter_num: int, reason: String) -> void:
+	if reason.contains("Network"):
+		state = State.PAUSED_NETWORK
+	elif reason.contains("20 min"):
+		state = State.PAUSED_COOLDOWN
+	else:
+		state = State.RETRY_WAIT
+	chapter_failed.emit(novel_key, chapter_num, reason)
+	_emit_status()
+
+func reconcile_background_downloads() -> void:
+	if Globals == null or Globals.novel_data == null:
+		return
+	var added: int = Globals.novel_data.reconcile_external_downloads(get_max_temp_pool_mb())
+	if added > 0:
+		Globals.save_info()

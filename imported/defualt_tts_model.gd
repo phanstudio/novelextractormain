@@ -5,6 +5,7 @@ var _rate: float = 1.0
 var _pitch: float = 1.0
 var _volume: int = 100
 var _suppress_utterance_end: bool = false
+var _waiting_for_chapter: int = -1
 
 func tts_load():
 	_refresh_voice_and_params()
@@ -37,8 +38,20 @@ func _on_session_configured(_chap_paths: Array[String], _base_url: String) -> vo
 	play_pressed = false
 	is_playing = false
 	is_paused = false
+	_waiting_for_chapter = -1
 	_refresh_voice_and_params()
 	load_novel()
+
+func _on_chapter_downloaded_for_session(chapter: int, _is_temp: bool) -> void:
+	if chapter == _waiting_for_chapter and play_pressed and not is_paused:
+		_waiting_for_chapter = -1
+		selected_chapter = chapter
+		load_novel()
+		if not tts_chunks.is_empty():
+			is_playing = true
+			playing_changed.emit(true)
+			_speak_current_chunk()
+			prefetch_upcoming(3)
 
 func load_novel():
 	if active_novel_key.is_empty():
@@ -146,13 +159,31 @@ func _stopped(_v):
 	if tts_index < tts_chunks.size():
 		_speak_current_chunk()
 	elif pos < chapter_list.size() - 1:
+		var finished_ch: int = selected_chapter
+		if Globals and not active_novel_key.is_empty():
+			var nd: NovelData = Globals.get_novel_data_any(active_novel_key)
+			if nd:
+				nd.mark_chapter_read(finished_ch)
+				Globals.save_info()
 		pos += 1
 		selected_chapter = chapter_list[pos]
 		load_novel()
 		change_chapter.emit(pos)
 		session_changed.emit()
-		_speak_current_chunk()
+		prefetch_upcoming(3)
+		if tts_chunks.is_empty():
+			_waiting_for_chapter = selected_chapter
+			if Globals and Globals.download_manager:
+				var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(active_novel_key))
+				Globals.download_manager.enqueue(active_novel_key, selected_chapter, is_temp, 10)
+		else:
+			_speak_current_chunk()
 	else:
+		if Globals and not active_novel_key.is_empty():
+			var nd: NovelData = Globals.get_novel_data_any(active_novel_key)
+			if nd:
+				nd.mark_chapter_read(selected_chapter)
+				Globals.save_info()
 		stop()
 
 func _speak_current_chunk():

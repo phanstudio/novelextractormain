@@ -21,8 +21,42 @@ func _on_session_configured(chap_paths: Array[String], base_url: String) -> void
 	is_paused = false
 	if media_notification_plugin:
 		_push_chapter_queue()
+		_push_smart_download_config()
 		apply_tts_settings()
 		update_media_notification()
+
+func _push_smart_download_config() -> void:
+	if not media_notification_plugin or not media_notification_plugin.has_method("setSmartDownloadConfig"):
+		return
+	if active_novel_key.is_empty() or chap_url.is_empty():
+		return
+	var is_temp: bool = true
+	if Globals and Globals.download_manager:
+		is_temp = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(active_novel_key))
+	var max_ch: int = int(chapter_list[-1]) if not chapter_list.is_empty() else 0
+	media_notification_plugin.setSmartDownloadConfig(
+		active_novel_key,
+		chap_url,
+		max_ch,
+		is_temp,
+		DownloadManager.EXTRACT_URL,
+		true
+	)
+
+func _on_chapter_downloaded_for_session(chapter: int, _is_temp: bool) -> void:
+	if chapter in queue_chapter_nums:
+		return
+	var fname: String = "chapter_%d.txt" % chapter
+	var file_path: String = Globals.novel_data.get_any_chapter_path(active_novel_key, chapter) if Globals and Globals.novel_data else ""
+	if not chap_url.is_empty() and not file_path.is_empty() and not file_path.begins_with(chap_url.trim_suffix("/") + "/"):
+		return
+	queue_chapter_nums.append(chapter)
+	queue_chapter_nums.sort()
+	chap_path_list.clear()
+	for qn in queue_chapter_nums:
+		chap_path_list.append("chapter_%d.txt" % qn)
+	if media_notification_plugin and media_notification_plugin.has_method("appendChaptersToQueue"):
+		media_notification_plugin.appendChaptersToQueue(PackedStringArray([fname]))
 
 func _push_chapter_queue() -> void:
 	if media_notification_plugin and not chap_path_list.is_empty():
@@ -159,9 +193,11 @@ func _on_play_toggled(toggled_on: bool) -> void:
 	if media_notification_plugin:
 		if toggled_on:
 			_push_chapter_queue()
+			_push_smart_download_config()
 			apply_tts_settings()
 			update_media_notification()
 			media_notification_plugin.playChapterQueue()
+			prefetch_upcoming(3)
 		else:
 			media_notification_plugin.stopQueue()
 			media_notification_plugin.hideMediaNotification()
@@ -207,8 +243,15 @@ func _on_change_chapter(chapterIndex: int, _chapterTitle: String, _totalChapters
 	elif chapterIndex >= 0 and chapterIndex < chapter_list.size():
 		actual_chapter = int(chapter_list[chapterIndex])
 
+	var prev_chapter: int = selected_chapter
 	selected_chapter = actual_chapter
+	if actual_chapter > prev_chapter and Globals and not active_novel_key.is_empty():
+		var nd: NovelData = Globals.get_novel_data_any(active_novel_key)
+		if nd:
+			nd.mark_chapter_read(prev_chapter)
+			Globals.save_info()
 	var list_idx: int = chapter_list.find(actual_chapter)
 	pos = list_idx if list_idx >= 0 else 0
+	prefetch_upcoming(3)
 	change_chapter.emit(pos)
 	session_changed.emit()

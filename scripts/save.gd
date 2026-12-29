@@ -153,6 +153,70 @@ func get_any_chapter_path(novel_key: String, chapter: int) -> String:
 		temp_chapters.erase(tk)
 	return ""
 
+func register_external_chapter(novel_key: String, chapter: int, file_path: String, is_temp: bool, max_pool_mb: int = 50) -> bool:
+	if novel_key.is_empty() or chapter <= 0 or file_path.is_empty() or not FileAccess.file_exists(file_path):
+		return false
+	if (not is_temp) and novels.has(novel_key):
+		var nd: NovelData = novels[novel_key]
+		if nd and nd.chapters.get(chapter, "") != file_path:
+			nd.chapters[chapter] = file_path
+			return true
+		return false
+	var tk: String = _temp_key(novel_key, chapter)
+	var f := FileAccess.open(file_path, FileAccess.READ)
+	var sz: int = int(f.get_length()) if f else 0
+	if f:
+		f.close()
+	var is_new: bool = not temp_chapters.has(tk)
+	temp_chapters[tk] = {
+		"novel_key": novel_key,
+		"chapter": chapter,
+		"path": file_path,
+		"size_bytes": sz,
+		"last_access": int(Time.get_unix_time_from_system()),
+	}
+	enforce_temp_pool_limit(max_pool_mb)
+	return is_new
+
+func reconcile_external_downloads(max_pool_mb: int = 50) -> int:
+	var added: int = 0
+	# 1. Scan permanent novel folders
+	for novel_key in novels.keys():
+		var nd: NovelData = novels[novel_key]
+		if nd == null:
+			continue
+		var dir_path: String = "user://novels/%s" % novel_key
+		var dir := DirAccess.open(dir_path)
+		if dir == null:
+			continue
+		for fname in dir.get_files():
+			if fname.begins_with("chapter_") and fname.ends_with(".txt"):
+				var num_str: String = fname.replace("chapter_", "").replace(".txt", "")
+				if num_str.is_valid_int():
+					var ch_num: int = num_str.to_int()
+					var full_path: String = "%s/%s" % [dir_path, fname]
+					if not nd.chapters.has(ch_num):
+						nd.chapters[ch_num] = full_path
+						added += 1
+	# 2. Scan temp novel folders
+	var temp_root := DirAccess.open(TEMP_NOVELS_DIR)
+	if temp_root:
+		for novel_key in temp_root.get_directories():
+			var dir_path: String = "%s/%s" % [TEMP_NOVELS_DIR, novel_key]
+			var dir := DirAccess.open(dir_path)
+			if dir == null:
+				continue
+			for fname in dir.get_files():
+				if fname.begins_with("chapter_") and fname.ends_with(".txt"):
+					var num_str: String = fname.replace("chapter_", "").replace(".txt", "")
+					if num_str.is_valid_int():
+						var ch_num: int = num_str.to_int()
+						var full_path: String = "%s/%s" % [dir_path, fname]
+						if not temp_chapters.has(_temp_key(novel_key, ch_num)):
+							if register_external_chapter(novel_key, ch_num, full_path, true, max_pool_mb):
+								added += 1
+	return added
+
 func load_any_chapter_text(novel_key: String, chapter: int) -> String:
 	var file_path: String = get_any_chapter_path(novel_key, chapter)
 	if file_path.is_empty():

@@ -26,6 +26,27 @@ signal session_changed()
 
 func _ready() -> void:
 	tts_load()
+	if Globals and Globals.download_manager:
+		if not Globals.download_manager.chapter_downloaded.is_connected(_on_download_manager_chapter_downloaded):
+			Globals.download_manager.chapter_downloaded.connect(_on_download_manager_chapter_downloaded)
+
+func _on_download_manager_chapter_downloaded(novel_key: String, chapter: int, is_temp: bool) -> void:
+	if novel_key == active_novel_key:
+		_on_chapter_downloaded_for_session(chapter, is_temp)
+
+func _on_chapter_downloaded_for_session(_chapter: int, _is_temp: bool) -> void:
+	pass
+
+func prefetch_upcoming(ahead_count: int = 3) -> void:
+	if Globals == null or Globals.download_manager == null or active_novel_key.is_empty():
+		return
+	var is_temp: bool = (not Globals.download_manager.is_smart_download_permanent()) or (not Globals.novel_data.novels.has(active_novel_key))
+	for offset in range(1, ahead_count + 1):
+		var next_idx: int = pos + offset
+		if next_idx >= 0 and next_idx < chapter_list.size():
+			var next_ch: int = int(chapter_list[next_idx])
+			if not Globals.novel_data.has_any_chapter(active_novel_key, next_ch):
+				Globals.download_manager.enqueue(active_novel_key, next_ch, is_temp, 6 if offset == 1 else 4)
 
 func has_active_session() -> bool:
 	return not active_novel_key.is_empty() and (play_pressed or is_playing or is_paused)
@@ -64,6 +85,7 @@ func configure_session(
 	selected_chapter = start_chapter
 	pos = max(0, chapter_list.find(selected_chapter))
 	_on_session_configured(chap_paths, base_url)
+	prefetch_upcoming(3)
 	session_changed.emit()
 	return false
 

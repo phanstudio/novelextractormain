@@ -62,7 +62,10 @@ func open_active_reading_session() -> void:
 	get_tree().change_scene_to_file("res://scene/read.tscn")
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		if download_manager:
+			download_manager.reconcile_background_downloads()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		var scene := get_tree().current_scene
 		if scene and scene.has_method("handle_back_request"):
 			scene.handle_back_request()
