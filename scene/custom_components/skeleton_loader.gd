@@ -61,15 +61,42 @@ static func create_reader_skeleton() -> SkeletonLoader:
 	var loader := SkeletonLoader.new()
 	loader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	loader.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	loader.custom_minimum_size = Vector2(0, 420)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.add_theme_constant_override("margin_top", 12)
+	loader.add_child(margin)
+
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_theme_constant_override("separation", 14)
-	loader.add_child(vbox)
-	var widths := [0.95, 0.88, 0.72, 0.96, 0.84, 0.65, 0.92, 0.78]
-	for w in widths:
-		var blk := loader._make_block(Vector2(0, 16), 6, true)
+	margin.add_child(vbox)
+
+	var lines := [0.52, 0.0, 0.96, 0.92, 0.88, 0.64, 0.0, 0.94, 0.90, 0.82, 0.58, 0.0, 0.95, 0.78]
+	for w in lines:
+		if w <= 0.0:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(0, 8)
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			vbox.add_child(gap)
+			continue
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var blk := loader._make_block(Vector2(0, 15), 6, true)
 		blk.size_flags_stretch_ratio = w
-		vbox.add_child(blk)
+		row.add_child(blk)
+		if w < 0.98:
+			var sp := Control.new()
+			sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sp.size_flags_stretch_ratio = maxf(0.02, 1.0 - w)
+			sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(sp)
+		vbox.add_child(row)
 	return loader
 
 func _make_block(min_size: Vector2, radius: int, expand_x: bool = false) -> Panel:

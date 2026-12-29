@@ -15,6 +15,10 @@ extends Page
 @onready var chapbody: VBoxContainer = %chapbody
 @onready var reader_scroll: ScrollContainer = %ScrollContainer
 @onready var readsettings: Control = %readsettings
+@onready var error_state: VBoxContainer = %ErrorState
+@onready var error_label: Label = %ErrorLabel
+@onready var retry_button: Button = %RetryButton
+@onready var toast_banner: ToastBanner = %ToastBanner
 
 const USER_SCROLL_COOLDOWN_MS: int = 3000
 
@@ -194,6 +198,12 @@ func _apply_theme() -> void:
 		var scroll_panel := chapbody.get_parent() as PanelContainer
 		if scroll_panel:
 			scroll_panel.add_theme_stylebox_override("panel", AppTheme.make_flat(p["bg"], 0, 8.0, 12.0))
+	if error_label:
+		error_label.add_theme_color_override("font_color", p["muted"])
+	if retry_button:
+		AppTheme.style_primary_button(retry_button, 21)
+	if toast_banner:
+		toast_banner.apply_theme()
 
 func _style_verse_button(button: Button) -> void:
 	var p := AppTheme.get_palette()
@@ -260,6 +270,8 @@ func load_novel():
 				Globals.selected_chapter
 			)
 			Globals.save_info()
+		if error_state:
+			error_state.visible = false
 		var loaded_text: String = Globals.novel_data.load_any_chapter_text(Globals.selected_novel, Globals.selected_chapter)
 		if loaded_text.is_empty():
 			tts_chunks = []
@@ -301,9 +313,21 @@ func _on_smart_chapter_downloaded(novel_key: String, chapter: int, _is_temp: boo
 
 func _on_smart_chapter_failed(novel_key: String, chapter: int, reason: String) -> void:
 	if novel_key == Globals.selected_novel and chapter == Globals.selected_chapter:
+		if toast_banner:
+			toast_banner.show_message("Chapter %d failed: %s" % [chapter, reason], true, 4.5)
 		if Globals.novel_data.load_any_chapter_text(novel_key, chapter).is_empty():
-			tts_chunks = ["Could not load Chapter %d (%s)" % [chapter, reason]]
-			update_max(tts_chunks.size())
+			_clear_reader_skeleton()
+			if error_label:
+				error_label.text = "Could not load Chapter %d\n%s" % [chapter, reason]
+			if error_state:
+				error_state.visible = true
+
+func _on_retry_chapter_pressed() -> void:
+	if error_state:
+		error_state.visible = false
+	if Globals.download_manager:
+		Globals.download_manager.resume_now()
+	load_novel()
 
 func update_max(new_max:int):
 	_clear_reader_skeleton()

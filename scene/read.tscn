@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/svg/luxury/next_thin.svg" id="8_next"]
 [ext_resource type="PackedScene" uid="uid://ckqy0sbxpqs0e" path="res://scene/custom_components/readersettings.tscn" id="9_settings"]
 [ext_resource type="Script" uid="uid://b6u6aurto88b0" path="res://scripts/safe_area_margin.gd" id="10_safe"]
+[ext_resource type="PackedScene" path="res://scene/custom_components/toast_banner.tscn" id="11_toast"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_scroll"]
 
@@ -202,6 +203,46 @@ icon = ExtResource("8_next")
 icon_alignment = 1
 flat = true
 
+[node name="ErrorState" type="VBoxContainer" parent="." unique_id=1663916138]
+unique_name_in_owner = true
+visible = false
+z_index = 10
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -60.0
+offset_right = 150.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ErrorLabel" type="Label" parent="ErrorState" unique_id=1663916139]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Could not load chapter."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RetryButton" type="Button" parent="ErrorState" unique_id=1663916140]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Retry"
+
+[node name="ToastBanner" parent="." unique_id=1663916141 instance=ExtResource("11_toast")]
+unique_name_in_owner = true
+offset_top = -156.0
+offset_bottom = -96.0
+
 [node name="readsettings" parent="." unique_id=1663916137 node_paths=PackedStringArray("text_parent", "voice_parent") instance=ExtResource("9_settings")]
 unique_name_in_owner = true
 visible = false
@@ -216,3 +257,4 @@ voice_parent = NodePath("..")
 [connection signal="pressed" from="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar/pause" to="." method="_on_pause_pressed"]
 [connection signal="pressed" from="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar/SpeedChip" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="SafeArea/Chapters/BottomPillWrap/BottomBarPanel/BottomBar/nextbutton" to="." method="_on_nextbutton_pressed"]
+[connection signal="pressed" from="ErrorState/RetryButton" to="." method="_on_retry_chapter_pressed"]
