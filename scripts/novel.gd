@@ -58,6 +58,8 @@ const ICON_REFRESH = preload("res://assets/svg/luxury/refresh_thin.svg")
 const ICON_SEARCH = preload("res://assets/svg/luxury/search_thin.svg")
 const ICON_FILTER = preload("res://assets/svg/luxury/filter_thin.svg")
 const ICON_SELECT = preload("res://assets/svg/luxury/select_thin.svg")
+const ICON_SELECT_ALL = preload("res://assets/svg/luxury/select_all_thin.svg")
+const ICON_DESELECT_ALL = preload("res://assets/svg/luxury/deselect_all_thin.svg")
 const ICON_PLAY = preload("res://assets/svg/luxury/play_thin.svg")
 const ICON_BACK = preload("res://assets/svg/luxury/back_chevron.svg")
 const CHEVRON_UP = preload("res://assets/svg/chevron-up.svg")
@@ -238,6 +240,15 @@ func _exit_select_mode() -> void:
 func _update_select_count() -> void:
 	if _select_count_label:
 		_select_count_label.text = "%d" % _selected_chapters.size()
+	if _select_all_btn and body:
+		var visible_count: int = 0
+		for i in range(body.get_child_count()):
+			var b := body.get_child(i) as Control
+			if b and b.visible:
+				visible_count += 1
+		var all_selected: bool = visible_count > 0 and _selected_chapters.size() >= visible_count
+		_select_all_btn.icon = ICON_DESELECT_ALL if all_selected else ICON_SELECT_ALL
+		_select_all_btn.tooltip_text = "Deselect all" if all_selected else "Select all"
 
 func _on_select_all_pressed() -> void:
 	var total: int = body.get_child_count()
