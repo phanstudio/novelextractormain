@@ -149,21 +149,39 @@ func show_media_notification_if_playing():
 
 func next() -> void:
 	if pos < chapter_list.size() - 1:
+		var prev_ch: int = selected_chapter
 		pos += 1
 		selected_chapter = chapter_list[pos]
-		if media_notification_plugin:
+		var prev_q: int = queue_chapter_nums.find(prev_ch)
+		var next_q: int = queue_chapter_nums.find(selected_chapter)
+		if media_notification_plugin and prev_q >= 0 and next_q == prev_q + 1 and is_playing:
 			media_notification_plugin.nextChapter()
 		else:
+			if media_notification_plugin and (is_playing or is_paused):
+				media_notification_plugin.stopQueue()
+				is_playing = false
+				is_paused = false
+				play_pressed = false
+				playing_changed.emit(false)
 			change_chapter.emit(pos)
 		session_changed.emit()
 
 func prev() -> void:
 	if pos > 0:
+		var cur_ch: int = selected_chapter
 		pos -= 1
 		selected_chapter = chapter_list[pos]
-		if media_notification_plugin:
+		var cur_q: int = queue_chapter_nums.find(cur_ch)
+		var prev_q: int = queue_chapter_nums.find(selected_chapter)
+		if media_notification_plugin and cur_q > 0 and prev_q == cur_q - 1 and is_playing:
 			media_notification_plugin.previousChapter()
 		else:
+			if media_notification_plugin and (is_playing or is_paused):
+				media_notification_plugin.stopQueue()
+				is_playing = false
+				is_paused = false
+				play_pressed = false
+				playing_changed.emit(false)
 			change_chapter.emit(pos)
 		session_changed.emit()
 

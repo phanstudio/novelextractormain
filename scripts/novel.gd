@@ -40,12 +40,14 @@ var current_novel: String
 var request_handeled: bool = false
 var _status_raw: String = ""
 
-# Progressive chapter instantiation so 1,000+ chapter novels open in <30ms
-const INITIAL_CHAPTER_BATCH: int = 40
-const FRAME_CHAPTER_BATCH: int = 55
+# Lazy on-demand chapter instantiation so opening AND first scroll are 60fps even for 2,000+ chapters
+const INITIAL_CHAPTER_BATCH: int = 50
+const SCROLL_LOAD_BATCH: int = 40
+const SCROLL_LOAD_THRESHOLD_PX: float = 700.0
 var _pending_chapter_next: int = 0
 var _pending_chapter_target: int = 0
 var _active_filter: String = "None"
+var _novel_scroll: ScrollContainer = null
 
 # Tachiyomi Multi-Select state
 var _select_mode: bool = false
@@ -75,8 +77,12 @@ const CHEVRON_DOWN = preload("res://assets/svg/chevron-down.svg")
 
 func _ready() -> void:
 	super._ready()
+	set_process(false)
 	http_request.request_completed.connect(_on_HTTPRequest_request_completed)
 	update_request.request_completed.connect(process_update_request)
+	_novel_scroll = get_node_or_null("MarginContainer/Novel/ScrollContainer") as ScrollContainer
+	if _novel_scroll and _novel_scroll.get_v_scroll_bar():
+		_novel_scroll.get_v_scroll_bar().value_changed.connect(_on_novel_scroll_changed)
 	_apply_theme()
 	if Globals and Globals.has_signal("theme_changed"):
 		Globals.theme_changed.connect(_on_theme_changed)
@@ -259,6 +265,7 @@ func _update_select_count() -> void:
 		_select_all_btn.tooltip_text = "Deselect all" if all_selected else "Select all"
 
 func _on_select_all_pressed() -> void:
+	_ensure_all_chapters_loaded()
 	var total: int = body.get_child_count()
 	if _selected_chapters.size() >= total:
 		_selected_chapters.clear()
@@ -337,23 +344,32 @@ func generate_content(nov_path: String, nov_name: String, chap_num: int, nov_des
 	var first_batch: int = mini(chap_num, INITIAL_CHAPTER_BATCH)
 	for i in first_batch:
 		create_chapters(i)
-	if first_batch < chap_num:
-		_pending_chapter_next = first_batch
-		_pending_chapter_target = chap_num
-		set_process(true)
+	_pending_chapter_next = first_batch
+	_pending_chapter_target = chap_num
 	_update_next_chapter_cta()
 	_refresh_status_and_progress()
 
-func _process(_delta: float) -> void:
-	if _pending_chapter_next >= _pending_chapter_target:
-		set_process(false)
+func _on_novel_scroll_changed(_val: float) -> void:
+	if _pending_chapter_next >= _pending_chapter_target or _novel_scroll == null:
 		return
-	var batch_end: int = mini(_pending_chapter_next + FRAME_CHAPTER_BATCH, _pending_chapter_target)
+	var vbar := _novel_scroll.get_v_scroll_bar()
+	if vbar == null:
+		return
+	var dist_to_bottom: float = (vbar.max_value - vbar.page) - vbar.value
+	if dist_to_bottom <= SCROLL_LOAD_THRESHOLD_PX:
+		_load_next_chapter_batch(SCROLL_LOAD_BATCH)
+
+func _load_next_chapter_batch(count: int) -> void:
+	if _pending_chapter_next >= _pending_chapter_target:
+		return
+	var batch_end: int = mini(_pending_chapter_next + count, _pending_chapter_target)
 	for i in range(_pending_chapter_next, batch_end):
 		create_chapters(i)
 	_pending_chapter_next = batch_end
-	if _pending_chapter_next >= _pending_chapter_target:
-		set_process(false)
+
+func _ensure_all_chapters_loaded() -> void:
+	if _pending_chapter_next < _pending_chapter_target:
+		_load_next_chapter_batch(_pending_chapter_target - _pending_chapter_next)
 
 func _update_next_chapter_cta() -> void:
 	if currently_reading == null:
@@ -421,6 +437,8 @@ func genrate_from_novel_url(novel_url) -> void:
 
 func _update_filter(id: int) -> void:
 	_active_filter = filterbutton.get_popup().get_item_text(id)
+	if _active_filter != "None":
+		_ensure_all_chapters_loaded()
 	for i in range(body.get_child_count()):
 		var btn := body.get_child(i) as Button
 		if btn == null:
@@ -559,7 +577,8 @@ func update_max(new_max: int) -> void:
 	else:
 		_pending_chapter_next = body.get_child_count()
 		_pending_chapter_target = new_max
-		set_process(true)
+		if _pending_chapter_next < INITIAL_CHAPTER_BATCH:
+			_load_next_chapter_batch(INITIAL_CHAPTER_BATCH - _pending_chapter_next)
 	_update_chapters_header(new_max)
 
 func send_post_request(novel: String, num: int) -> void:
